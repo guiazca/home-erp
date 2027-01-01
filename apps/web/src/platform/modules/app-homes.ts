@@ -6,6 +6,7 @@ export const APP_HOMES: Readonly<Record<string, string>> = {
   finance: '/financeiro',
   'price-tracking': '/acompanhamento-precos',
   'game-deals': '/jogos-gratis',
+  'family-tasks': '/tarefas',
   mail: '/correio',
   'video-downloads': '/videos',
 };

@@ -44,6 +44,7 @@ import errorsHttp from '../../locales/pl/errors-http.json';
 import errorsBackup from '../../locales/pl/errors-backup.json';
 import errorsAccounts from '../../locales/pl/errors-accounts.json';
 import errorsBenefitCards from '../../locales/pl/errors-benefit-cards.json';
+import errorsFamilyTasks from '../../locales/pl/errors-family-tasks.json';
 import errorsGameDeals from '../../locales/pl/errors-game-deals.json';
 import errorsPriceTracking from '../../locales/pl/errors-price-tracking.json';
 import errorsMail from '../../locales/pl/errors-mail.json';
@@ -75,6 +76,7 @@ import contractsTerms from '../../locales/pl/contracts-terms.json';
 import consumption from '../../locales/pl/consumption.json';
 import forms from '../../locales/pl/forms.json';
 import priceTracking from '../../locales/pl/price-tracking.json';
+import familyTasks from '../../locales/pl/family-tasks.json';
 import gameDeals from '../../locales/pl/game-deals.json';
 import mail from '../../locales/pl/mail.json';
 import apps from '../../locales/pl/apps.json';
@@ -106,6 +108,7 @@ export const catalog = {
   consumption,
   forms,
   priceTracking,
+  familyTasks,
   gameDeals,
   mail,
   apps,
@@ -137,6 +140,7 @@ export const catalog = {
     ...errorsBackup,
     ...errorsAccounts,
     ...errorsBenefitCards,
+    ...errorsFamilyTasks,
     ...errorsGameDeals,
     ...errorsPriceTracking,
     ...errorsMail,

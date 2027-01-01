@@ -143,7 +143,7 @@ describe('applications: a module belongs to the platform or to one application (
   it('only the family, the profile and the settings belong to the platform', () => {
     expect(ids(MODULES.filter((m) => m.app === undefined))).toEqual(['family', 'profile', 'settings']);
     expect(new Set(MODULES.map((m) => m.app).filter(Boolean))).toEqual(
-      new Set(['finance', 'price-tracking', 'game-deals', 'mail', 'video-downloads']),
+      new Set(['finance', 'price-tracking', 'game-deals', 'mail', 'video-downloads', 'family-tasks']),
     );
   });
 
@@ -161,7 +161,7 @@ describe('applications: a module belongs to the platform or to one application (
 
   it('before the list of applications is known, nothing is hidden: the server still refuses', () => {
     expect(visibleModules(viewer)).toEqual(
-      visibleModules({ ...viewer, activeApps: ['finance', 'price-tracking', 'game-deals', 'mail', 'video-downloads'] }),
+      visibleModules({ ...viewer, activeApps: ['finance', 'price-tracking', 'game-deals', 'mail', 'video-downloads', 'family-tasks'] }),
     );
   });
 

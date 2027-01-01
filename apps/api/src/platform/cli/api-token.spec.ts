@@ -64,6 +64,17 @@ describe('issueApiToken', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('a family tasks credential is issued alone, and only to a role that may write (ADR-0065)', async () => {
+    const viewer = prismaWith({ user: { id: 'u', isActive: true, memberships: [{ householdId: 'h', role: 'VIEWER' }] } });
+    await expect(issueApiToken(viewer as never, EMAIL, 30, { tasks: true })).rejects.toThrow('papel com escrita');
+    for (const other of [{ inbox: true }, { priceWrite: true }]) {
+      await expect(issueApiToken(prismaWith({}) as never, EMAIL, 30, { tasks: true, ...other })).rejects.toThrow('não se junta');
+    }
+    const prisma = prismaWith({});
+    await issueApiToken(prisma as never, EMAIL, 30, { tasks: true });
+    expect(prisma.tx.session.create.mock.calls[0]![0].data).toMatchObject({ apiReadOnly: true, apiFamilyTasks: true });
+  });
+
   it('stores a read-only session with the hash only, scoped to the household, and audits it', async () => {
     const prisma = prismaWith({});
     const token = await issueApiToken(prisma as never, EMAIL, 7);

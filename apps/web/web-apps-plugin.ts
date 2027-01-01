@@ -14,6 +14,7 @@ export const SHORT_NAMES: Readonly<Record<string, string>> = {
   finance: 'Financeiro',
   'price-tracking': 'Preços',
   'game-deals': 'Jogos grátis',
+  'family-tasks': 'Tarefas',
   mail: 'E-mails',
   'video-downloads': 'Vídeos',
 };

@@ -37,7 +37,8 @@
       "gameDeals": "Juegos gratis",
       "mail": "Centro de correos",
       "videoDownloads": "Descargador de vídeos",
-      "allApps": "Todos los módulos"
+      "allApps": "Todos los módulos",
+      "familyTasks": "Tareas de la familia"
     },
     "attentionCount": "{{total}} elementos por revisar",
     "attentionUnavailable": "Recuento de elementos por revisar no disponible",
@@ -73,7 +74,8 @@
     "gameDeals": "Juegos gratis",
     "mail": "Centro de correos",
     "videoDownloads": "Descargador de vídeos",
-    "install": "Instalar"
+    "install": "Instalar",
+    "familyTasks": "Tareas de la familia"
   },
   "documentTitle": "{{page}} · Home ERP",
   "maintenance": {

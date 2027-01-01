@@ -2,14 +2,15 @@
  * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
  * like the other commands here: whoever runs this already controls the database.
  *
- *   node dist/platform/cli/api-token.js issue <email> [days=30] [--inbox] [--price-write]   # prints the token once
+ *   node dist/platform/cli/api-token.js issue <email> [days=30] [--inbox] [--price-write] | [--tasks]   # prints the token once
  *   node dist/platform/cli/api-token.js revoke <email>            # revokes every such credential of the user
  *
  * The token is shown once; only its hash is stored, in the same `sessions` table
  * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0037) also lets that
  * credential submit fiscal QR codes to the review pile, and only to a role that may
  * write. `--price-write` (ADR-0056) lets it append AI-reported prices to a product history,
- * and only that. Each issue and revoke is audited.
+ * and only that. `--tasks` (ADR-0065) issues a credential for the family tasks
+ * alone: it reads nothing else, so it cannot be joined with the other two. Each issue and revoke is audited.
  */
 import { PrismaClient } from '@prisma/client';
 import { generateSessionToken } from '../auth/auth.service';
@@ -25,10 +26,13 @@ export async function issueApiToken(
   prisma: Db,
   email: string,
   days = 30,
-  options: { inbox?: boolean; priceWrite?: boolean } = {},
+  options: { inbox?: boolean; priceWrite?: boolean; tasks?: boolean } = {},
 ): Promise<string> {
   if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
     throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
+  }
+  if (options.tasks && (options.inbox || options.priceWrite)) {
+    throw new Error('Uma credencial de tarefas (--tasks) só abre as tarefas: não se junta a --inbox nem a --price-write.');
   }
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({
@@ -45,6 +49,9 @@ export async function issueApiToken(
   if (options.priceWrite && !canWrite(membership.role)) {
     throw new Error('Só um papel com escrita pode receber credencial de escrita de preços (--price-write).');
   }
+  if (options.tasks && !canWrite(membership.role)) {
+    throw new Error('Só um papel com escrita pode receber credencial de tarefas (--tasks).');
+  }
   const { token, tokenHash } = generateSessionToken();
   const sessionId = newId();
   await prisma.$transaction(async (tx) => {
@@ -58,6 +65,7 @@ export async function issueApiToken(
         apiReadOnly: true,
         apiSubmitInbox: options.inbox === true,
         apiPriceWrite: options.priceWrite === true,
+        apiFamilyTasks: options.tasks === true,
         apiHouseholdId: membership.householdId,
       },
     });
@@ -69,7 +77,7 @@ export async function issueApiToken(
         action: 'api_token.issued',
         entityType: 'Session',
         entityId: sessionId,
-        reason: `Credencial só de leitura${options.inbox ? ' com submissão à pilha de documentos' : ''}, ${days} dias. Comando no servidor.`,
+        reason: `${options.tasks ? 'Credencial só das tarefas da família' : `Credencial só de leitura${options.inbox ? ' com submissão à pilha de documentos' : ''}`}, ${days} dias. Comando no servidor.`,
       },
     });
   });
@@ -135,10 +143,11 @@ export async function runApiTokenCommand(
 ): Promise<number> {
   const inbox = args.includes('--inbox');
   const priceWrite = args.includes('--price-write');
-  const [command, email, days] = args.filter((a) => a !== '--inbox' && a !== '--price-write');
+  const tasks = args.includes('--tasks');
+  const [command, email, days] = args.filter((a) => !['--inbox', '--price-write', '--tasks'].includes(a));
   try {
     if (command === 'issue' && email) {
-      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox, priceWrite });
+      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox, priceWrite, tasks });
       io.out(`${token}\n`);
       io.err('Guarde este token agora: não volta a ser mostrado.\n');
       return 0;
@@ -148,7 +157,7 @@ export async function runApiTokenCommand(
       io.out(`Credenciais revogadas: ${count}.\n`);
       return 0;
     }
-    io.err('Uso: api-token.js issue <email> [dias] [--inbox] | revoke <email>\n');
+    io.err('Uso: api-token.js issue <email> [dias] [--inbox] [--price-write] | issue <email> [dias] --tasks | revoke <email>\n');
     return 2;
   } catch (error) {
     io.err(`${(error as Error).message}\n`);

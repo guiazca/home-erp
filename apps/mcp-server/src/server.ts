@@ -17,7 +17,8 @@ import {
   type ErpClient,
 } from './erp-client';
 import type { OAuthConfig } from './config';
-import { TOOLS } from './tools';
+import { FAMILY_TASKS_API_PATH, FAMILY_TASK_TOOLS } from './family-task-tools';
+import { TOOLS, type ToolDefinition } from './tools';
 
 export interface AuditLine {
   ts: string;
@@ -41,6 +42,8 @@ export interface HandlerOptions {
 }
 
 const PATH = '/mcp';
+/** Only the family tasks (ADR-0065), so a proxy can publish this path and nothing else. */
+const FAMILY_TASKS_PATH = '/mcp/family-tasks';
 const METADATA_PATH = '/.well-known/oauth-protected-resource';
 const READ_SCOPE = 'home-erp:read';
 const MAX_BODY_BYTES = 256 * 1024;
@@ -66,7 +69,8 @@ export function createMcpHandler(options: HandlerOptions) {
       });
     }
 
-    if (url.pathname !== PATH) return sendJson(res, 404, { error: 'Não encontrado.' });
+    const familyTasks = url.pathname === FAMILY_TASKS_PATH;
+    if (url.pathname !== PATH && !familyTasks) return sendJson(res, 404, { error: 'Não encontrado.' });
 
     const origin = req.headers.origin;
     if (origin !== undefined && !allowedOrigins.includes(origin)) {
@@ -85,7 +89,9 @@ export function createMcpHandler(options: HandlerOptions) {
       audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'credential' });
       res.setHeader(
         'www-authenticate',
-        oauth ? `Bearer resource_metadata="${oauth.resourceMetadataUrl}", scope="${READ_SCOPE}"` : 'Bearer realm="home-erp-mcp"',
+        oauth && !familyTasks
+          ? `Bearer resource_metadata="${oauth.resourceMetadataUrl}", scope="${READ_SCOPE}"`
+          : 'Bearer realm="home-erp-mcp"',
       );
       return sendJson(res, 401, { error: 'Credencial necessária.' });
     }
@@ -99,9 +105,23 @@ export function createMcpHandler(options: HandlerOptions) {
       return sendJson(res, tooLarge ? 413 : 400, { error: tooLarge ? 'Pedido demasiado grande.' : 'JSON inválido.' });
     }
 
+    // This path is meant to be reachable from outside: a key the API refuses gets no further.
+    if (familyTasks) {
+      try {
+        await erp.get(FAMILY_TASKS_API_PATH, token);
+      } catch (error) {
+        if (error instanceof ErpAccessError) {
+          audit({ ts: now(), event: 'mcp.refused', outcome: 'refused', reason: 'token' });
+          res.setHeader('www-authenticate', 'Bearer realm="home-erp-mcp"');
+          return sendJson(res, 401, { error: 'Credencial recusada.' });
+        }
+        // Any other failure is reported by the tool call itself.
+      }
+    }
+
     // With OAuth, a token the API no longer accepts is an HTTP 401 with the challenge, so the
     // client refreshes or re-authorizes. Without OAuth the behaviour stays as it was.
-    if (oauth) {
+    if (oauth && !familyTasks) {
       try {
         await erp.get('/finance/accounts/totals', token);
       } catch (error) {
@@ -114,7 +134,7 @@ export function createMcpHandler(options: HandlerOptions) {
       }
     }
 
-    const server = buildServer(erp, token, audit);
+    const server = buildServer(erp, token, audit, familyTasks ? FAMILY_TASK_TOOLS : TOOLS);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {
       void transport.close();
@@ -152,10 +172,10 @@ type RegisterTool = (
   handler: (args: Record<string, unknown>) => Promise<ToolResult>,
 ) => unknown;
 
-function buildServer(erp: ErpClient, token: string, audit: HandlerOptions['audit']): McpServer {
+function buildServer(erp: ErpClient, token: string, audit: HandlerOptions['audit'], tools: ToolDefinition[]): McpServer {
   const server = new McpServer({ name: 'home-erp', version: '0.4.0-alpha.0' });
   const registerTool = server.registerTool.bind(server) as unknown as RegisterTool;
-  for (const tool of TOOLS) {
+  for (const tool of tools) {
     registerTool(
       tool.name,
       {

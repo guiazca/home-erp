@@ -1,0 +1,5 @@
+{
+  "FAMILY_TASKS_TITLE_INVALID": "Escreva a tarefa com até 200 caracteres.",
+  "FAMILY_TASKS_NOT_FOUND": "Esta tarefa já não existe. Atualize a página.",
+  "FAMILY_TASKS_DUPLICATE": "Já há uma tarefa planeada com este texto."
+}

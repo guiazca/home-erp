@@ -213,5 +213,13 @@
     "labelKey": "nav.links.videoDownloads",
     "access": "read",
     "app": "video-downloads"
+  },
+  {
+    "id": "family-tasks",
+    "group": "today",
+    "path": "/tarefas",
+    "labelKey": "nav.links.familyTasks",
+    "access": "read",
+    "app": "family-tasks"
   }
 ]

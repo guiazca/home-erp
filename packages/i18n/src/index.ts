@@ -41,6 +41,7 @@ import errorsHttp from '../locales/pt-PT/errors-http.json';
 import errorsBackup from '../locales/pt-PT/errors-backup.json';
 import errorsAccounts from '../locales/pt-PT/errors-accounts.json';
 import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
+import errorsFamilyTasks from '../locales/pt-PT/errors-family-tasks.json';
 import errorsGameDeals from '../locales/pt-PT/errors-game-deals.json';
 import errorsPriceTracking from '../locales/pt-PT/errors-price-tracking.json';
 import errorsMail from '../locales/pt-PT/errors-mail.json';
@@ -72,6 +73,7 @@ import contractsTerms from '../locales/pt-PT/contracts-terms.json';
 import consumption from '../locales/pt-PT/consumption.json';
 import forms from '../locales/pt-PT/forms.json';
 import priceTracking from '../locales/pt-PT/price-tracking.json';
+import familyTasks from '../locales/pt-PT/family-tasks.json';
 import gameDeals from '../locales/pt-PT/game-deals.json';
 import mail from '../locales/pt-PT/mail.json';
 import apps from '../locales/pt-PT/apps.json';
@@ -117,6 +119,7 @@ export const resources = {
     consumption,
     forms,
     priceTracking,
+    familyTasks,
     gameDeals,
     mail,
     apps,
@@ -148,6 +151,7 @@ export const resources = {
       ...errorsBackup,
       ...errorsAccounts,
       ...errorsBenefitCards,
+      ...errorsFamilyTasks,
       ...errorsGameDeals,
       ...errorsPriceTracking,
       ...errorsMail,
