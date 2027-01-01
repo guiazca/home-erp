@@ -7,6 +7,7 @@
       "BILL": "Utility bill",
       "RECURRING": "Recurring",
       "CONTRACT": "Contract",
+      "WARRANTY": "Warranty",
       "BENEFIT_TOPUP": "Expected top-up",
       "MANUAL": "Manual event"
     },

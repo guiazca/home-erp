@@ -1,0 +1,56 @@
+{
+  "title": "Garantias",
+  "newProduct": "Novo produto",
+  "loading": "A carregar…",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "saving": "A guardar…",
+  "search": "Pesquisar por nome, marca ou loja",
+  "empty": "Ainda não há produtos com garantia.",
+  "emptyHint": "Registe um produto à mão ou importe uma nota fiscal.",
+  "noMatches": "Nenhum produto corresponde à pesquisa.",
+  "asOf": "Estado em {{date}}.",
+  "form": {
+    "title": "Novo produto",
+    "name": "Nome do produto",
+    "nameRequired": "Indique o nome do produto.",
+    "brand": "Marca",
+    "store": "Loja",
+    "purchaseDate": "Data de compra",
+    "kind": "Tipo de garantia",
+    "endDate": "Fim da garantia",
+    "endHint": "Deixe vazio se o produto não tem garantia conhecida."
+  },
+  "kind": {
+    "LEGAL": "Legal",
+    "MANUFACTURER": "Do fabricante",
+    "EXTENDED": "Estendida"
+  },
+  "status": {
+    "ACTIVE": "Em vigor",
+    "ENDING": "A terminar",
+    "ENDED": "Terminada"
+  },
+  "table": {
+    "product": "Produto",
+    "store": "Loja",
+    "kind": "Tipo",
+    "ends": "Fim",
+    "status": "Estado",
+    "invoice": "Nota ou recibo",
+    "actions": "Ações",
+    "download": "Descarregar",
+    "noInvoice": "Sem nota",
+    "attachInvoice": "Anexar nota",
+    "replaceInvoice": "Substituir nota",
+    "invoiceFileFor": "Nota ou recibo de {{name}}",
+    "remove": "Remover",
+    "noWarranty": "Sem garantia",
+    "fromExpense": "Despesa: {{description}}"
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "body": "O produto e as suas garantias saem da lista. A despesa ligada não é alterada.",
+    "confirm": "Remover"
+  }
+}

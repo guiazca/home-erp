@@ -14,7 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
@@ -64,6 +64,7 @@ class ProductPatchBody {
   @IsOptional() @IsString() purchaseDate?: string | null;
   @IsOptional() @IsString() deliveryDate?: string | null;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string | null;
+  @IsOptional() @IsUUID() transactionId?: string | null;
 }
 
 /** Products and warranties of the household. Writes need a role that can write (session guard). */

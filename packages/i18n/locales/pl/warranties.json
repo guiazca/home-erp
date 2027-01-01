@@ -1,0 +1,56 @@
+{
+  "title": "Gwarancje",
+  "newProduct": "Nowy produkt",
+  "loading": "Ładowanie…",
+  "cancel": "Anuluj",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "search": "Szukaj po nazwie, marce lub sklepie",
+  "empty": "Nie ma jeszcze produktów z gwarancją.",
+  "emptyHint": "Dodaj produkt ręcznie albo zaimportuj fakturę.",
+  "noMatches": "Żaden produkt nie pasuje do wyszukiwania.",
+  "asOf": "Stan na {{date}}.",
+  "form": {
+    "title": "Nowy produkt",
+    "name": "Nazwa produktu",
+    "nameRequired": "Podaj nazwę produktu.",
+    "brand": "Marka",
+    "store": "Sklep",
+    "purchaseDate": "Data zakupu",
+    "kind": "Rodzaj gwarancji",
+    "endDate": "Koniec gwarancji",
+    "endHint": "Zostaw puste, jeśli gwarancja nie jest znana."
+  },
+  "kind": {
+    "LEGAL": "Ustawowa",
+    "MANUFACTURER": "Producenta",
+    "EXTENDED": "Rozszerzona"
+  },
+  "status": {
+    "ACTIVE": "Obowiązuje",
+    "ENDING": "Kończy się",
+    "ENDED": "Zakończona"
+  },
+  "table": {
+    "product": "Produkt",
+    "store": "Sklep",
+    "kind": "Rodzaj",
+    "ends": "Koniec",
+    "status": "Stan",
+    "invoice": "Faktura lub paragon",
+    "actions": "Działania",
+    "download": "Pobierz",
+    "noInvoice": "Brak faktury",
+    "attachInvoice": "Dołącz fakturę",
+    "replaceInvoice": "Zamień fakturę",
+    "invoiceFileFor": "Faktura lub paragon: {{name}}",
+    "remove": "Usuń",
+    "noWarranty": "Bez gwarancji",
+    "fromExpense": "Wydatek: {{description}}"
+  },
+  "remove": {
+    "title": "Usunąć {{name}}?",
+    "body": "Produkt i jego gwarancje znikną z listy. Powiązany wydatek się nie zmienia.",
+    "confirm": "Usuń"
+  }
+}
