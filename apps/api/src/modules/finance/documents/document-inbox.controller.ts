@@ -1,11 +1,33 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length, ArrayMaxSize, MaxLength, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { MAX_PRODUCT_NAME_LENGTH, WARRANTY_KINDS, type WarrantyKindValue } from '../warranties/warranties.service';
 import { IsCurrencyCode } from '../../../shared/validation';
 import { DocumentInboxService } from './document-inbox.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { ApiSubmitInboxAllowed, Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
 import { UUID_RE } from '../../../shared/id';
+
+class ApproveWarrantyDto {
+  @IsIn([...WARRANTY_KINDS]) kind!: WarrantyKindValue;
+  @IsString() @Length(10, 10) startDate!: string;
+  @IsString() @Length(10, 10) endDate!: string;
+  @IsOptional() @IsString() @MaxLength(500) notes?: string | null;
+}
+
+class ApproveProductDto {
+  @IsString() @MaxLength(MAX_PRODUCT_NAME_LENGTH) name!: string;
+  @IsOptional() @IsString() @MaxLength(100) brand?: string | null;
+  @IsOptional() @IsString() @MaxLength(100) model?: string | null;
+  @IsOptional() @IsString() @Length(10, 10) purchaseDate?: string | null;
+  @IsOptional() @IsString() @MaxLength(2000) notes?: string | null;
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => ApproveWarrantyDto)
+  warranties!: ApproveWarrantyDto[];
+}
 
 export class ApproveDocumentDto {
   @IsOptional() @IsUUID() accountId?: string;
@@ -14,6 +36,12 @@ export class ApproveDocumentDto {
   @IsCurrencyCode() currency!: string;
   @IsOptional() @IsUUID() linkToTransactionId?: string;
   @IsOptional() @IsBoolean() separateMovement?: boolean;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => ApproveProductDto)
+  products?: ApproveProductDto[];
 }
 
 export class SimilarMovementsQuery {

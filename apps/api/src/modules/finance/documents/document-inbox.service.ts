@@ -9,6 +9,7 @@ import { sha256Hex } from '../../../shared/hash';
 import { pageSize, toCursorPage } from '../../../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
 import { TransactionsService } from '../transactions/transactions.service';
+import { productCreateData, type ProductInput } from '../warranties/warranties.service';
 import { auditStamp } from '../../../platform/audit/audit-event';
 import { COUNTED_STATUS } from '../ledger/counted-movements';
 
@@ -143,6 +144,8 @@ export class DocumentInboxService {
       linkToTransactionId?: string;
       /** The person saw the similar movements and says this is another expense. */
       separateMovement?: boolean;
+      /** Durable products of this purchase, registered with the expense in the same commit. */
+      products?: ProductInput[];
     },
   ): Promise<{ transactionId: string }> {
     const item = await this.prisma.documentInboxItem.findFirst({
@@ -177,6 +180,7 @@ export class DocumentInboxService {
         if (!similar.some((m) => m.id === input.linkToTransactionId)) {
           throw new BadRequestException({ messageCode: 'DOCUMENT_LINK_NOT_SIMILAR' });
         }
+        await this.registerProducts(tx, householdId, input.linkToTransactionId, item, input.products);
         await tx.auditEvent.create({
           data: {
             ...auditStamp(),
@@ -209,6 +213,8 @@ export class DocumentInboxService {
         actor.userId,
       );
 
+      await this.registerProducts(tx, householdId, expense.id, item, input.products);
+
       // correlationId liga o documento ao movimento criado (sem alterar o esquema).
       await tx.auditEvent.create({
         data: {
@@ -225,6 +231,26 @@ export class DocumentInboxService {
       return expense;
     });
     return { transactionId: created.id };
+  }
+
+  /**
+   * Registers the products the person chose at approval. The purchase date defaults to the
+   * document's date; every product is checked like a product created by hand.
+   */
+  private async registerProducts(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    transactionId: string,
+    item: { documentDate: Date },
+    products: ProductInput[] | undefined,
+  ): Promise<void> {
+    if (!products?.length) return;
+    const now = new Date();
+    const purchaseDate = formatIso(item.documentDate);
+    for (const product of products) {
+      const data = productCreateData(householdId, { ...product, transactionId, purchaseDate: product.purchaseDate ?? purchaseDate }, now);
+      await tx.warrantyProduct.create({ data });
+    }
   }
 
   /** Movements of the chosen account or card that may already be this document. */

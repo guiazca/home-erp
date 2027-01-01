@@ -7,10 +7,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from '../helpers';
 import { WarrantiesService } from '../../../src/modules/finance/warranties/warranties.service';
+import type { AttachmentsService } from '../../../src/platform/attachments/attachments.service';
 import { CalendarService } from '../../../src/modules/finance/calendar/calendar.service';
 
 const { prisma } = connect();
-const warranties = new WarrantiesService(prisma);
+// These tests never store a file, so the attachments service is not called.
+const warranties = new WarrantiesService(prisma, undefined as unknown as AttachmentsService);
 const calendar = new CalendarService(prisma);
 const OWNER = { role: 'OWNER', personId: null };
 const NOW = new Date('2027-01-01T10:00:00.000Z');
@@ -26,6 +28,7 @@ describe('warranties (PostgreSQL)', () => {
 
   beforeEach(async () => {
     await prisma.warranty.deleteMany({ where: { householdId: { in: [HOUSE_A, HOUSE_B] } } });
+    await prisma.transaction.deleteMany({ where: { householdId: { in: [HOUSE_A, HOUSE_B] } } });
     await prisma.warrantyProduct.deleteMany({ where: { householdId: { in: [HOUSE_A, HOUSE_B] } } });
   });
 
@@ -96,6 +99,43 @@ describe('warranties (PostgreSQL)', () => {
     expect(end).toMatchObject({ date: '2027-01-15', status: 'INFO', countsInTotal: false, direction: 'NONE' });
     expect(end?.title).toContain('Frigorífico');
     expect(totalsByCurrency).toEqual([]);
+  });
+
+  it('links a product to an expense of its own household only', async () => {
+    const mine = await prisma.transaction.create({
+      data: {
+        id: '00000000-0000-4000-8000-0000000000a1',
+        householdId: HOUSE_A,
+        kind: 'EXPENSE',
+        description: 'Loja fictícia',
+        date: new Date('2026-06-01T00:00:00.000Z'),
+        provenance: 'MANUAL',
+      },
+    });
+    const theirs = await prisma.transaction.create({
+      data: {
+        id: '00000000-0000-4000-8000-0000000000b1',
+        householdId: HOUSE_B,
+        kind: 'EXPENSE',
+        description: 'Despesa de outra casa',
+        date: new Date('2026-06-01T00:00:00.000Z'),
+        provenance: 'MANUAL',
+      },
+    });
+    const product = await warranties.createProduct(HOUSE_A, { name: 'Micro-ondas', warranties: [] }, NOW);
+
+    const linked = await warranties.updateProduct(HOUSE_A, product.id, { transactionId: mine.id }, NOW);
+    expect(linked.expense).toEqual({ id: mine.id, date: '2026-06-01', description: 'Loja fictícia' });
+
+    await expect(warranties.updateProduct(HOUSE_A, product.id, { transactionId: theirs.id }, NOW)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect((await warranties.get(HOUSE_A, product.id, NOW)).expense?.id).toBe(mine.id);
+
+    const unlinked = await warranties.updateProduct(HOUSE_A, product.id, { transactionId: null }, NOW);
+    expect(unlinked.expense).toBeNull();
+    // The expense itself is never changed by the link.
+    expect(await prisma.transaction.findUniqueOrThrow({ where: { id: mine.id } })).toMatchObject({ description: 'Loja fictícia' });
   });
 
   it('does not show another household warranty in the calendar', async () => {

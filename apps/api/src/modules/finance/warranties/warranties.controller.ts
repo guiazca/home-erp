@@ -1,7 +1,24 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Res,
+  StreamableFile,
+  Query,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { HouseholdId } from '../../../platform/auth/session.guard';
+import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
+import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
+import { toUpload } from '../../../platform/attachments/attachment-upload';
 import { MAX_PRODUCT_NAME_LENGTH, WARRANTY_KINDS, WarrantiesService, type ProductView, type WarrantyKindValue } from './warranties.service';
 
 class WarrantyBody {
@@ -47,6 +64,7 @@ class ProductPatchBody {
   @IsOptional() @IsString() purchaseDate?: string | null;
   @IsOptional() @IsString() deliveryDate?: string | null;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string | null;
+  @IsOptional() @IsUUID() transactionId?: string | null;
 }
 
 /** Products and warranties of the household. Writes need a role that can write (session guard). */
@@ -67,6 +85,38 @@ export class WarrantiesController {
   @Patch('products/:id')
   update(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Body() body: ProductPatchBody): Promise<ProductView> {
     return this.warranties.updateProduct(householdId, id, body);
+  }
+
+  /** The invoice or receipt as a binary body (PDF, PNG or JPEG); the file name comes in X-File-Name. */
+  @Post('products/:id/invoice')
+  uploadInvoice(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('content-type') contentType: string | undefined,
+    @Headers('x-file-name') fileName: string | undefined,
+    @Query('label') label: string | undefined,
+    @Body() body: unknown,
+  ): Promise<ProductView> {
+    return this.warranties.setInvoice(householdId, id, toUpload(body, contentType, fileName, label), auth.userId);
+  }
+
+  @Get('products/:id/invoice')
+  async downloadInvoice(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.warranties.invoice(householdId, id);
+    res.set({
+      'Content-Type': file.mimeType,
+      // Sempre como transferência: o navegador nunca interpreta o ficheiro como página.
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+      'Content-Length': String(file.bytes.length),
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    });
+    return new StreamableFile(file.bytes);
   }
 
   @Delete('products/:id')

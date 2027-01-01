@@ -12,6 +12,7 @@ import utilities from '../../locales/pt-BR/utilities.json';
 import backup from '../../locales/pt-BR/backup.json';
 import oauth from '../../locales/pt-BR/oauth.json';
 import benefits from '../../locales/pt-BR/benefits.json';
+import warranties from '../../locales/pt-BR/warranties.json';
 import contracts from '../../locales/pt-BR/contracts.json';
 import documents from '../../locales/pt-BR/documents.json';
 import login from '../../locales/pt-BR/login.json';
@@ -115,6 +116,7 @@ export const catalog = {
   oauth,
   benefits,
   contracts,
+  warranties,
   shell,
   labels,
   errors: {

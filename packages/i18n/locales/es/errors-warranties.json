@@ -4,5 +4,7 @@
   "WARRANTY_NAME_REQUIRED": "Indique el nombre del producto.",
   "WARRANTY_NAME_TOO_LONG": "El nombre del producto puede tener como máximo 200 caracteres.",
   "WARRANTY_END_BEFORE_START": "La fecha de fin tiene que ser posterior a la de inicio.",
-  "WARRANTY_KIND_INVALID": "Tipo de garantía no válido."
+  "WARRANTY_KIND_INVALID": "Tipo de garantía no válido.",
+  "WARRANTY_INVOICE_NOT_FOUND": "No hay factura guardada para este producto.",
+  "WARRANTY_EXPENSE_NOT_FOUND": "Gasto no encontrado."
 }

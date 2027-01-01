@@ -1,6 +1,10 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '../../../platform/prisma/prisma.service';
+import type { AttachmentsService } from '../../../platform/attachments/attachments.service';
+
+/** These tests never store a file: the attachments service is not called. */
+const NO_ATTACHMENTS = undefined as unknown as AttachmentsService;
 import { WarrantiesService } from './warranties.service';
 
 const HOUSE_A = '00000000-0000-4000-8000-00000000000a';
@@ -87,7 +91,7 @@ const twoYears = { kind: 'LEGAL' as const, startDate: '2026-06-01', endDate: '20
 
 describe('WarrantiesService', () => {
   it('creates a product with its warranties and computes their status from today', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     const created = await service.createProduct(
       HOUSE_A,
       {
@@ -107,7 +111,7 @@ describe('WarrantiesService', () => {
   });
 
   it('lists products with the nearest end first, and reports today in the household zone', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     await service.createProduct(HOUSE_A, { name: 'Longe', warranties: [twoYears] }, NOW);
     await service.createProduct(
       HOUSE_A,
@@ -121,7 +125,7 @@ describe('WarrantiesService', () => {
 
   it('never shows, changes or deletes another household product', async () => {
     const prisma = fakePrisma();
-    const service = new WarrantiesService(prisma);
+    const service = new WarrantiesService(prisma, NO_ATTACHMENTS);
     const product = await service.createProduct(HOUSE_A, { name: 'Aspirador', warranties: [twoYears] }, NOW);
 
     expect((await service.list(HOUSE_B, NOW)).products).toEqual([]);
@@ -135,7 +139,7 @@ describe('WarrantiesService', () => {
   });
 
   it('refuses to delete a warranty of another household', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     const product = await service.createProduct(HOUSE_A, { name: 'Frigorífico', warranties: [twoYears] }, NOW);
     const warrantyId = product.warranties[0]?.id ?? '';
     await expect(service.deleteWarranty(HOUSE_B, warrantyId)).rejects.toBeInstanceOf(NotFoundException);
@@ -143,7 +147,7 @@ describe('WarrantiesService', () => {
   });
 
   it('rejects an end date that is not after the start date, with its code', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     const error = await errorOf(
       service.createProduct(HOUSE_A, { name: 'X', warranties: [{ kind: 'LEGAL', startDate: '2027-01-01', endDate: '2027-01-01' }] }, NOW),
     );
@@ -152,13 +156,13 @@ describe('WarrantiesService', () => {
   });
 
   it('rejects an impossible calendar date instead of rolling it over', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     const error = await errorOf(service.createProduct(HOUSE_A, { name: 'X', purchaseDate: '2027-02-30' }, NOW));
     expect(error.getResponse()).toEqual({ messageCode: 'DATE_INVALID' });
   });
 
   it('requires a name and rejects an unknown warranty kind', async () => {
-    const service = new WarrantiesService(fakePrisma());
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
     const noName = await errorOf(service.createProduct(HOUSE_A, { name: '   ' }, NOW));
     expect(noName.getResponse()).toEqual({ messageCode: 'WARRANTY_NAME_REQUIRED' });
     const badKind = await errorOf(
