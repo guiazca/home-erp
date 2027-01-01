@@ -6,7 +6,7 @@ import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
 import { Alert, ConfirmDialog, Button, Checkbox, DateField, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
 import { queryKeys } from '../../../lib/query-keys';
-import { uploadWarrantyInvoice } from '../../../lib/warranties';
+import { INVOICE_TYPES, invoiceRefusal, uploadWarrantyInvoice } from '../../../lib/warranties';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -318,8 +318,15 @@ function DocumentRow({
                   <span>{t('item.invoiceFile')}</span>
                   <input
                     type="file"
-                    accept="application/pdf,image/png,image/jpeg"
-                    onChange={(event) => setInvoiceFile(event.target.files?.[0] ?? null)}
+                    accept={INVOICE_TYPES.join(',')}
+                    onChange={(event) => {
+                      // Refused now, before the expense is recorded without its invoice.
+                      const file = event.target.files?.[0] ?? null;
+                      const refusal = file && invoiceRefusal(file);
+                      if (refusal) event.target.value = '';
+                      setInvoiceFile(refusal ? null : file);
+                      setError(refusal);
+                    }}
                   />
                   <span className="muted small">{t('item.keepInvoiceHint')}</span>
                 </label>
