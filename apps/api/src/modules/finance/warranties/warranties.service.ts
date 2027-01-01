@@ -27,6 +27,8 @@ export interface ProductInput {
   deliveryDate?: string | null;
   notes?: string | null;
   warranties?: WarrantyInput[];
+  /** The expense this product came from; null unlinks it. */
+  transactionId?: string | null;
 }
 
 export interface WarrantyView {
@@ -49,6 +51,8 @@ export interface ProductView {
   notes: string | null;
   /** True when an invoice or receipt is stored for this product. */
   hasInvoice: boolean;
+  /** The expense this product came from, when one was linked: only its id, date and description. */
+  expense: { id: string; date: string; description: string } | null;
   /** Nearest end first, so the product that needs attention comes first. */
   warranties: WarrantyView[];
 }
@@ -96,6 +100,8 @@ type ProductRow = {
   deliveryDate: Date | null;
   notes: string | null;
   invoiceFileId: string | null;
+  transactionId: string | null;
+  transaction: { id: string; date: Date; description: string } | null;
   warranties: { id: string; kind: WarrantyKindValue; startDate: Date; endDate: Date; notes: string | null }[];
 };
 
@@ -115,7 +121,10 @@ export class WarrantiesService {
     const today = await this.today(householdId, now);
     const rows = await this.prisma.warrantyProduct.findMany({
       where: { householdId },
-      include: { warranties: { orderBy: [{ endDate: 'asc' }, { id: 'asc' }] } },
+      include: {
+        warranties: { orderBy: [{ endDate: 'asc' }, { id: 'asc' }] },
+        transaction: { select: { id: true, date: true, description: true } },
+      },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
     const products = rows.map((row) => this.view(row, today));
@@ -152,7 +161,10 @@ export class WarrantiesService {
   async get(householdId: string, id: string, now: Date = new Date()): Promise<ProductView> {
     const row = await this.prisma.warrantyProduct.findFirst({
       where: { id, householdId },
-      include: { warranties: { orderBy: [{ endDate: 'asc' }, { id: 'asc' }] } },
+      include: {
+        warranties: { orderBy: [{ endDate: 'asc' }, { id: 'asc' }] },
+        transaction: { select: { id: true, date: true, description: true } },
+      },
     });
     if (!row) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
     return this.view(row, await this.today(householdId, now));
@@ -169,6 +181,7 @@ export class WarrantiesService {
     if (input.notes !== undefined) data.notes = trimmed(input.notes);
     if (input.purchaseDate !== undefined) data.purchaseDate = optionalDate(input.purchaseDate);
     if (input.deliveryDate !== undefined) data.deliveryDate = optionalDate(input.deliveryDate);
+    if (input.transactionId !== undefined) data.transactionId = await this.expenseId(householdId, input.transactionId);
     await this.prisma.warrantyProduct.updateMany({ where: { id, householdId }, data });
     return this.get(householdId, id, now);
   }
@@ -222,6 +235,14 @@ export class WarrantiesService {
     if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_NOT_FOUND' });
   }
 
+  /** An expense of this household, or null to unlink. Another household's expense is "not found". */
+  private async expenseId(householdId: string, transactionId: string | null): Promise<string | null> {
+    if (transactionId === null) return null;
+    const expense = await this.prisma.transaction.findFirst({ where: { id: transactionId, householdId }, select: { id: true } });
+    if (!expense) throw new NotFoundException({ messageCode: 'WARRANTY_EXPENSE_NOT_FOUND' });
+    return expense.id;
+  }
+
   private async today(householdId: string, now: Date): Promise<Date> {
     const household = await this.prisma.household.findUniqueOrThrow({ where: { id: householdId }, select: { timezone: true } });
     return todayIn(household.timezone, now);
@@ -238,6 +259,9 @@ export class WarrantiesService {
       deliveryDate: row.deliveryDate ? formatIso(row.deliveryDate) : null,
       notes: row.notes,
       hasInvoice: row.invoiceFileId !== null,
+      expense: row.transaction
+        ? { id: row.transaction.id, date: formatIso(row.transaction.date), description: row.transaction.description }
+        : null,
       warranties: [...row.warranties]
         .sort((a, b) => a.endDate.getTime() - b.endDate.getTime() || a.id.localeCompare(b.id))
         .map((w) => ({
