@@ -1,3 +1,5 @@
+import { API_BASE } from './api';
+
 /** Garantias de produtos: formas devolvidas pela API. Os valores vêm calculados; o ecrã só apresenta. */
 
 export type WarrantyKind = 'LEGAL' | 'MANUFACTURER' | 'EXTENDED';
@@ -46,3 +48,14 @@ const normalize = (text: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+
+/** Envia a nota ou o recibo (PDF, PNG ou JPEG) de um produto. Lança o erro da API se recusar. */
+export async function uploadWarrantyInvoice(productId: string, file: File): Promise<void> {
+  const response = await fetch(`${API_BASE}/finance/warranties/products/${productId}/invoice`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) },
+    body: file,
+  });
+  if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
+}
