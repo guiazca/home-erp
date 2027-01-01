@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Adicionado
+
+- Central de alertas, fase 1 ([ADR-0066](docs/decisions/ADR-0066-central-de-alertas.md)): sino com os alertas por ler em todos os ecrãs, e a página `/alertas`. Contas e faturas a vencer, cobranças não registadas, contratos, garantias, itens de atenção de valor, preços e jogos grátis. As verificações das Finanças passam a correr sozinhas uma vez por dia.
+
 ## [2.2.0] — 2027-01-01
 
 A casa ganha uma lista de tarefas que se usa a falar com a IA, e as Garantias passam a ter ícone próprio no telemóvel.
