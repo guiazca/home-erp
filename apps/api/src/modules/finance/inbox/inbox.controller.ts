@@ -1,5 +1,5 @@
 import { householdToday } from '../../../shared/household-today';
-import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import type { Prisma, ReviewItemStatus } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
@@ -33,6 +33,8 @@ import { COUNTED_STATUS } from '../ledger/counted-movements';
  */
 @Injectable()
 export class InboxService {
+  private readonly logger = new Logger(InboxService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly recurring: RecurringService,
@@ -381,10 +383,48 @@ export class InboxService {
   }
 
   /**
+   * Corre as verificações automáticas de todos os dias (alertas da central). Não cria pendências
+   * de categorização. Cada verificação corre à parte: a que falha não impede as outras e fica em
+   * `failed`, para o agendador não marcar o dia como feito. A validade dos saldos não volta a criar
+   * o que a pessoa já dispensou (qualquer estado conta como existente).
+   */
+  async runScheduledChecks(householdId: string): Promise<{
+    missingCharges: number;
+    contractDivergences: number;
+    benefitValidity: number;
+    failed: string[];
+  }> {
+    const failed: string[] = [];
+    const attempt = async <T>(name: string, run: () => Promise<T>, fallback: T): Promise<T> => {
+      try {
+        return await run();
+      } catch (error) {
+        failed.push(name);
+        // Only the name of the error: its message may carry private data.
+        this.logger.warn(JSON.stringify({ msg: 'finance_check_failed', check: name, error: (error as Error).name }));
+        return fallback;
+      }
+    };
+    const missingCharges = await attempt('missing-charges', () => this.recurring.detectMissingCharges(householdId), 0);
+    const contractDivergences = await attempt(
+      'contract-sweep',
+      async () => (this.contractAudit ? (await this.contractAudit.sweep(householdId)).created : 0),
+      0,
+    );
+    const benefitValidity = await attempt(
+      'benefit-validity',
+      () => (this.benefits ? this.flagBenefitValidity(householdId, { anyStatus: true }) : Promise.resolve(0)),
+      0,
+    );
+    return { missingCharges, contractDivergences, benefitValidity, failed };
+  }
+
+  /**
    * Um item por cartão e dia de validade que entra na janela de aviso. Não se
    * repete enquanto o item estiver por resolver ou adiado (issue #287).
+   * With `anyStatus` (the automatic checks), a dismissed or resolved item also counts: it is not raised again.
    */
-  private async flagBenefitValidity(householdId: string): Promise<number> {
+  private async flagBenefitValidity(householdId: string, options: { anyStatus?: boolean } = {}): Promise<number> {
     let created = 0;
     for (const expiring of await this.benefits!.expiringValidity(householdId, SHARED_ONLY_VIEW)) {
       const copy = expiringBalanceCopy({
@@ -399,8 +439,9 @@ export class InboxService {
         // Serialises the check and the insert for this household: two runs cannot both create it.
         await tx.$queryRaw`SELECT id FROM core.households WHERE id = ${householdId}::uuid FOR UPDATE`;
         const open: { in: ReviewItemStatus[] } = { in: ['OPEN', 'SNOOZED'] };
+        const status = options.anyStatus ? undefined : open;
         const existing = await tx.reviewItem.findFirst({
-          where: { householdId, kind: 'BENEFIT_VALIDITY', dedupeKey, status: open },
+          where: { householdId, kind: 'BENEFIT_VALIDITY', dedupeKey, status },
           select: { id: true },
         });
         if (existing) return false;
@@ -416,7 +457,7 @@ export class InboxService {
             dedupeKey: null,
             subjectId: expiring.cardId,
             title: { in: [copy.title, legacyTitle] },
-            status: open,
+            status,
           },
           select: { id: true },
         });

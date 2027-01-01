@@ -38,6 +38,7 @@ import { MailModule } from './modules/mail';
 import { VideoDownloadsModule } from './modules/video-downloads/video-downloads.module';
 import { AppRegistryModule } from './platform/app-registry/app-registry.module';
 import { AlertsModule } from './platform/alerts/alerts.module';
+import { FinanceAlertsModule } from './modules/finance/alerts/finance-alerts.module';
 import { AppActivationGuard } from './platform/app-registry/app-activation.guard';
 import { APP_MANIFESTS_OF_THIS_RELEASE } from './app-manifests';
 import { MaintenanceModule } from './platform/maintenance/maintenance.module';
@@ -53,6 +54,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     OrphanCollectionModule,
     AuthModule,
     AlertsModule,
+    FinanceAlertsModule,
     HealthModule,
     AccountsModule,
     CategoriesModule,
