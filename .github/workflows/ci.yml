@@ -154,6 +154,10 @@ jobs:
       # exceptions are added for it: a finding is a migration bug to fix, not a reason to exclude.
       - name: Hardcoded text guard
         run: node scripts/i18n/check-hardcoded-text.mjs api
+      # The API builds fewer texts each time; a file may not gain one (ADR-0064). Lowering the count
+      # needs `--update` in the same commit, so the baseline always matches the code.
+      - name: Server text ratchet
+        run: node scripts/i18n/check-server-text.mjs
       - name: Typecheck
         run: bash scripts/ci-run.sh typecheck be
       - name: Unit tests
