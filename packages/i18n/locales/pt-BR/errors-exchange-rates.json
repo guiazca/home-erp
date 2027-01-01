@@ -1,0 +1,4 @@
+{
+  "EXCHANGE_RATE_SAME_CURRENCY": "As moedas de origem e destino têm de ser diferentes.",
+  "EXCHANGE_RATE_NOT_POSITIVE": "A taxa tem de ser positiva."
+}

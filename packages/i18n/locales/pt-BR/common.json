@@ -1,0 +1,27 @@
+{
+  "languageName": {
+    "pt-PT": "Português (Portugal)",
+    "pt-BR": "Português (Brasil)",
+    "en": "English",
+    "es": "Español",
+    "pl": "Polski"
+  },
+  "save": "Salvar",
+  "cancel": "Cancelar",
+  "back": "Voltar",
+  "readAs": "Lido como {{value}}.",
+  "saving": "Salvando…",
+  "confirming": "A confirmar…",
+  "reasonTooShort": "O motivo tem de ter pelo menos 3 caracteres.",
+  "loading": "A carregar…",
+  "menu": "Menu",
+  "mainNav": "Principal",
+  "brand": "Home ERP",
+  "noConnection": "Não foi possível contactar o servidor.",
+  "serverError": "Erro do servidor (HTTP {{status}}).",
+  "staleData": "Estes dados podem estar desatualizados: não foi possível atualizá-los.",
+  "loadFailed": "Não foi possível carregar os dados.",
+  "unsavedTitle": "Sair sem salvar?",
+  "unsavedConfirm": "Descartar alterações",
+  "unsavedBody": "Há alterações que ainda não foram salvas. Se sair agora, perdem-se."
+}

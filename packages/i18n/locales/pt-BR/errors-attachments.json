@@ -1,0 +1,18 @@
+{
+  "ATTACHMENT_BINARY_BODY_REQUIRED": "Envie o arquivo como corpo binário: PDF, PNG ou JPEG.",
+  "ATTACHMENT_FILENAME_ENCODING": "O nome do arquivo não está bem codificado.",
+  "ATTACHMENT_FILENAME_REQUIRED": "Indique o nome do arquivo em X-File-Name (1 a 255 caracteres).",
+  "ATTACHMENT_LABEL_TOO_LONG": "A descrição tem no máximo 200 caracteres.",
+  "ATTACHMENT_OWNER_REQUIRED": "Indique contractId ou billId, exatamente um.",
+  "ATTACHMENT_ID_INVALID": "Identificador inválido.",
+  "ATTACHMENT_EMPTY": "O arquivo está vazio.",
+  "ATTACHMENT_TYPE_NOT_ALLOWED": "O arquivo não é um PDF, PNG ou JPEG.",
+  "ATTACHMENT_CONTENT_TYPE_MISMATCH": "O conteúdo do arquivo não corresponde ao tipo indicado.",
+  "ATTACHMENT_NOT_FOUND": "Anexo não encontrado.",
+  "ATTACHMENT_FILE_MISSING": "Arquivo em falta no armazenamento.",
+  "ATTACHMENT_INTEGRITY_MISMATCH": "O arquivo não confere com o registro de integridade.",
+  "ATTACHMENT_CONTRACT_NOT_FOUND": "Contrato não encontrado.",
+  "ATTACHMENT_BILL_NOT_FOUND": "Fatura não encontrada.",
+  "ATTACHMENT_TOO_LARGE": "O arquivo tem no máximo {{megabytes}} MB.",
+  "ATTACHMENT_LABEL_INVALID": "Indique a etiqueta do anexo uma única vez."
+}
