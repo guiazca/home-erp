@@ -27,6 +27,7 @@ import accounts from '../../locales/es/accounts.json';
 import errors from '../../locales/es/errors.json';
 import errorsCards from '../../locales/es/errors-cards.json';
 import errorsContracts from '../../locales/es/errors-contracts.json';
+import errorsWarranties from '../../locales/es/errors-warranties.json';
 import errorsDocuments from '../../locales/es/errors-documents.json';
 import errorsInvestments from '../../locales/es/errors-investments.json';
 import errorsPeople from '../../locales/es/errors-people.json';
@@ -141,6 +142,7 @@ export const catalog = {
     ...errorsBills,
     ...errorsCards,
     ...errorsContracts,
+    ...errorsWarranties,
     ...errorsDocuments,
     ...errorsInvestments,
     ...errorsPeople,

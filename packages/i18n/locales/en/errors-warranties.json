@@ -1,0 +1,8 @@
+{
+  "WARRANTY_PRODUCT_NOT_FOUND": "Product not found.",
+  "WARRANTY_NOT_FOUND": "Warranty not found.",
+  "WARRANTY_NAME_REQUIRED": "Enter the product name.",
+  "WARRANTY_NAME_TOO_LONG": "The product name can have at most 200 characters.",
+  "WARRANTY_END_BEFORE_START": "The end date must be after the start date.",
+  "WARRANTY_KIND_INVALID": "Invalid warranty type."
+}

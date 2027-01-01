@@ -21,6 +21,7 @@ import { DocumentInboxModule } from './modules/finance/documents/document-inbox.
 import { CategorizationModule } from './modules/finance/categorization/categorization.module';
 import { TransfersModule } from './modules/finance/transfers/transfers.module';
 import { ContractsModule } from './modules/finance/contracts/contracts.module';
+import { WarrantiesModule } from './modules/finance/warranties/warranties.module';
 import { AttachmentsModule } from './platform/attachments/attachments.module';
 import { CalendarModule } from './modules/finance/calendar/calendar.module';
 import { PeopleModule } from './platform/people/people.module';
@@ -63,6 +64,7 @@ import { CorrelationMiddleware } from './platform/http/correlation.middleware';
     BudgetsModule,
     InvestmentsModule,
     ContractsModule,
+    WarrantiesModule,
     AttachmentsModule,
     BenefitCardsModule,
     ProvidersModule,

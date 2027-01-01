@@ -24,6 +24,7 @@ import accounts from '../locales/pt-PT/accounts.json';
 import errors from '../locales/pt-PT/errors.json';
 import errorsCards from '../locales/pt-PT/errors-cards.json';
 import errorsContracts from '../locales/pt-PT/errors-contracts.json';
+import errorsWarranties from '../locales/pt-PT/errors-warranties.json';
 import errorsDocuments from '../locales/pt-PT/errors-documents.json';
 import errorsInvestments from '../locales/pt-PT/errors-investments.json';
 import errorsPeople from '../locales/pt-PT/errors-people.json';
@@ -152,6 +153,7 @@ export const resources = {
       ...errorsBills,
       ...errorsCards,
       ...errorsContracts,
+      ...errorsWarranties,
       ...errorsDocuments,
       ...errorsInvestments,
       ...errorsPeople,
