@@ -1,85 +1,75 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../lib/api';
+import { todayIso } from '../../../lib/format';
 import type { WarrantyKind, WarrantyProductView } from '../../../lib/warranties';
-import { Button, DateField, ErrorAlert, SelectField, TextField } from '../../../ui';
-
-const KINDS: WarrantyKind[] = ['LEGAL', 'MANUFACTURER', 'EXTENDED'];
-
-/** Hoje no calendário local: a garantia começa na data de compra, ou hoje se ela não for indicada. */
-const todayIso = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
+import { DateField, FormCard, TextField, useIsDirty } from '../../../ui';
+import { WarrantyKindField } from './WarrantyKindField';
 
 /**
- * Produto novo à mão. Pede a garantia só se houver fim; um produto sem garantia conhecida
- * (pão, por exemplo) também se pode registar, mas o formulário não o sugere.
+ * Um produto à mão: novo, com uma garantia opcional, ou os dados de um que já existe (as
+ * garantias desse mudam-se em ProductWarranties). A garantia começa na data de compra, ou
+ * hoje se ela não for indicada.
  */
-export function WarrantyForm({ onSaved, onCancel }: { onSaved: (product: WarrantyProductView) => void; onCancel: () => void }) {
+export function WarrantyForm({ product, onSaved, onCancel }: { product?: WarrantyProductView; onSaved: () => void; onCancel: () => void }) {
   const { t } = useTranslation('warranties');
-  const [name, setName] = useState('');
-  const [brand, setBrand] = useState('');
-  const [storeName, setStoreName] = useState('');
-  const [purchaseDate, setPurchaseDate] = useState('');
+  const [name, setName] = useState(product?.name ?? '');
+  const [brand, setBrand] = useState(product?.brand ?? '');
+  const [storeName, setStoreName] = useState(product?.storeName ?? '');
+  const [purchaseDate, setPurchaseDate] = useState(product?.purchaseDate ?? '');
   const [kind, setKind] = useState<WarrantyKind>('LEGAL');
   const [endDate, setEndDate] = useState('');
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
   const [nameMissing, setNameMissing] = useState(false);
+  const dirty = useIsDirty([name, brand, storeName, purchaseDate, kind, endDate]);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!name.trim()) {
-      setNameMissing(true);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const product = await api.post<WarrantyProductView>('/finance/warranties/products', {
+  const save = useMutation({
+    mutationFn: () => {
+      const data = {
         name: name.trim(),
         brand: brand.trim() || null,
         storeName: storeName.trim() || null,
         purchaseDate: purchaseDate || null,
-        warranties: endDate ? [{ kind, startDate: purchaseDate || todayIso(), endDate }] : [],
-      });
-      onSaved(product);
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setBusy(false);
-    }
-  }
+      };
+      if (product) return api.patch(`/finance/warranties/products/${product.id}`, data);
+      const warranties = endDate ? [{ kind, startDate: purchaseDate || todayIso(), endDate }] : [];
+      return api.post('/finance/warranties/products', { ...data, warranties });
+    },
+    onSuccess: onSaved,
+  });
 
   return (
-    <form className="form-card" onSubmit={(event) => void submit(event)} noValidate aria-label={t('form.title')}>
-      <h2>{t('form.title')}</h2>
-      <TextField label={t('form.name')} value={name} onChange={setName} error={nameMissing ? t('form.nameRequired') : undefined} />
+    <FormCard
+      title={product ? t('form.editTitle', { name: product.name }) : t('form.title')}
+      submitLabel={save.isPending ? t('saving') : t('save')}
+      pending={save.isPending}
+      error={save.error}
+      dirty={dirty && !save.isSuccess}
+      focusOnMount
+      onSubmit={() => {
+        setNameMissing(!name.trim());
+        if (name.trim()) save.mutate();
+      }}
+      onCancel={onCancel}
+    >
+      <TextField
+        label={t('form.name')}
+        value={name}
+        onChange={setName}
+        maxLength={200}
+        error={nameMissing ? t('form.nameRequired') : undefined}
+      />
       <div className="form-row">
-        <TextField label={t('form.brand')} value={brand} onChange={setBrand} />
-        <TextField label={t('form.store')} value={storeName} onChange={setStoreName} />
+        <TextField label={t('form.brand')} value={brand} onChange={setBrand} maxLength={100} />
+        <TextField label={t('form.store')} value={storeName} onChange={setStoreName} maxLength={200} />
         <DateField label={t('form.purchaseDate')} value={purchaseDate} onChange={setPurchaseDate} />
       </div>
-      <div className="form-row">
-        <SelectField label={t('form.kind')} value={kind} onChange={(value) => setKind(value as WarrantyKind)}>
-          {KINDS.map((k) => (
-            <option key={k} value={k}>
-              {t(`kind.${k}`)}
-            </option>
-          ))}
-        </SelectField>
-        <DateField label={t('form.endDate')} value={endDate} onChange={setEndDate} hint={t('form.endHint')} />
-      </div>
-      <ErrorAlert error={error} />
-      <div className="form-actions">
-        <Button type="button" variant="secondary" onClick={onCancel}>
-          {t('cancel')}
-        </Button>
-        <Button type="submit" variant="primary" busy={busy} busyLabel={t('saving')}>
-          {t('save')}
-        </Button>
-      </div>
-    </form>
+      {!product && (
+        <div className="form-row">
+          <WarrantyKindField value={kind} onChange={setKind} />
+          <DateField label={t('form.endDate')} value={endDate} onChange={setEndDate} hint={t('form.endHint')} />
+        </div>
+      )}
+    </FormCard>
   );
 }

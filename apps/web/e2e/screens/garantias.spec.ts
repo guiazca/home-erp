@@ -20,7 +20,7 @@ test.beforeAll(() => {
   resetDevelopmentDatabase();
 });
 
-test('o utilizador regista um produto com garantia, vê-o na tabela e remove-o', async ({ page }) => {
+test('o utilizador regista um produto com garantia, corrige-o, junta a extensão e remove-o', async ({ page }) => {
   await registerAccount(page, ACCOUNT);
 
   await goToScreen(page, 'Garantias');
@@ -44,6 +44,30 @@ test('o utilizador regista um produto com garantia, vê-o na tabela e remove-o',
   await page.getByLabel('Pesquisar por nome, marca ou loja').fill('inexistente');
   await expect(page.getByText('Nenhum produto corresponde à pesquisa.', { exact: true })).toBeVisible();
   await page.getByLabel('Pesquisar por nome, marca ou loja').fill('');
+
+  // Corrigir a loja e juntar a extensão: a tabela mostra a garantia que termina primeiro e diz que há outra.
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Loja', { exact: true }).fill('Loja fictícia');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(row).toContainText('Loja fictícia');
+
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Fim da garantia', { exact: true }).fill('2031-06-30');
+  await page.getByRole('button', { name: 'Adicionar garantia', exact: true }).click();
+  await expect(row).toContainText('mais 1 garantia');
+
+  await page.reload();
+  await expect(row).toContainText('Loja fictícia');
+  await expect(row).toContainText('30/06/2029');
+  await row.getByRole('button', { name: 'Editar', exact: true }).click();
+  const extension = page.getByRole('table', { name: 'Garantias de Produto sintético' }).getByRole('row', { name: /Estendida/ });
+  await expect(extension).toContainText('30/06/2031');
+
+  // Sem a extensão, o produto volta a ter só a primeira garantia.
+  await extension.getByRole('button', { name: 'Remover garantia', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remover garantia', exact: true }).click();
+  await expect(extension).toHaveCount(0);
+  await expect(row).not.toContainText('mais 1 garantia');
 
   await row.getByRole('button', { name: 'Remover', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remover', exact: true }).click();

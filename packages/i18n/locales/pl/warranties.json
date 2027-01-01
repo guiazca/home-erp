@@ -2,7 +2,6 @@
   "title": "Gwarancje",
   "newProduct": "Nowy produkt",
   "loading": "Ładowanie…",
-  "cancel": "Anuluj",
   "save": "Zapisz",
   "saving": "Zapisywanie…",
   "search": "Szukaj po nazwie, marce lub sklepie",
@@ -19,7 +18,8 @@
     "purchaseDate": "Data zakupu",
     "kind": "Rodzaj gwarancji",
     "endDate": "Koniec gwarancji",
-    "endHint": "Zostaw puste, jeśli gwarancja nie jest znana."
+    "endHint": "Zostaw puste, jeśli gwarancja nie jest znana.",
+    "editTitle": "Edytuj {{name}}"
   },
   "kind": {
     "LEGAL": "Ustawowa (rękojmia)",
@@ -46,11 +46,25 @@
     "invoiceFileFor": "Faktura lub paragon: {{name}}",
     "remove": "Usuń",
     "noWarranty": "Bez gwarancji",
-    "fromExpense": "Wydatek: {{description}}"
+    "fromExpense": "Wydatek: {{description}}",
+    "edit": "Edytuj",
+    "otherWarranties_one": "jeszcze {{count}} gwarancja",
+    "otherWarranties_few": "jeszcze {{count}} gwarancje",
+    "otherWarranties_many": "jeszcze {{count}} gwarancji",
+    "otherWarranties_other": "jeszcze {{count}} gwarancji"
   },
   "remove": {
     "title": "Usunąć {{name}}?",
     "body": "Produkt i jego gwarancje znikną z listy. Powiązany wydatek się nie zmienia.",
     "confirm": "Usuń"
+  },
+  "uploading": "Zapisywanie faktury…",
+  "terms": {
+    "caption": "Gwarancje produktu {{name}}",
+    "start": "Początek gwarancji",
+    "add": "Dodaj gwarancję",
+    "remove": "Usuń gwarancję",
+    "removeTitle": "Usunąć gwarancję „{{kind}}”, która kończy się {{date}}?",
+    "endRequired": "Podaj koniec gwarancji."
   }
 }

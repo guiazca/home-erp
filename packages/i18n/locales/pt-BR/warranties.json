@@ -2,7 +2,6 @@
   "title": "Garantias",
   "newProduct": "Novo produto",
   "loading": "Carregando…",
-  "cancel": "Cancelar",
   "save": "Salvar",
   "saving": "Salvando…",
   "search": "Pesquisar por nome, marca ou loja",
@@ -19,7 +18,8 @@
     "purchaseDate": "Data da compra",
     "kind": "Tipo de garantia",
     "endDate": "Fim da garantia",
-    "endHint": "Deixe vazio se o produto não tem garantia conhecida."
+    "endHint": "Deixe vazio se o produto não tem garantia conhecida.",
+    "editTitle": "Editar {{name}}"
   },
   "kind": {
     "LEGAL": "Legal",
@@ -46,11 +46,23 @@
     "invoiceFileFor": "Nota ou recibo de {{name}}",
     "remove": "Remover",
     "noWarranty": "Sem garantia",
-    "fromExpense": "Despesa: {{description}}"
+    "fromExpense": "Despesa: {{description}}",
+    "edit": "Editar",
+    "otherWarranties_one": "mais {{count}} garantia",
+    "otherWarranties_other": "mais {{count}} garantias"
   },
   "remove": {
     "title": "Remover {{name}}?",
     "body": "O produto e as suas garantias saem da lista. A despesa ligada não é alterada.",
     "confirm": "Remover"
+  },
+  "uploading": "Salvando a nota…",
+  "terms": {
+    "caption": "Garantias de {{name}}",
+    "start": "Início da garantia",
+    "add": "Adicionar garantia",
+    "remove": "Remover garantia",
+    "removeTitle": "Remover a garantia “{{kind}}” que termina em {{date}}?",
+    "endRequired": "Informe o fim da garantia."
   }
 }

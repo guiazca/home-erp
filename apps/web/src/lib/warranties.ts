@@ -1,8 +1,9 @@
-import { api } from './api';
+import { api, ApiError } from './api';
 
 /** Garantias de produtos: formas devolvidas pela API. Os valores vêm calculados; o ecrã só apresenta. */
 
-export type WarrantyKind = 'LEGAL' | 'MANUFACTURER' | 'EXTENDED';
+export const WARRANTY_KINDS = ['LEGAL', 'MANUFACTURER', 'EXTENDED'] as const;
+export type WarrantyKind = (typeof WARRANTY_KINDS)[number];
 export type WarrantyStatus = 'ACTIVE' | 'ENDING' | 'ENDED';
 
 export interface WarrantyView {
@@ -49,6 +50,22 @@ const normalize = (text: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
+/** Os mesmos limites do servidor (attachment-types.ts), que volta a verificar. Aqui é só para responder cedo e em claro. */
+export const INVOICE_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
+const INVOICE_MAX_MEGABYTES = 10;
+
+/** Porque é que este ficheiro não serve, ou null se serve. */
+export function invoiceRefusal(file: File): ApiError | null {
+  const refuse = (status: number, messageCode: string, messageParams?: Record<string, number>) =>
+    new ApiError({ type: 'about:blank', title: messageCode, status, messageCode, messageParams }, status);
+  if (!INVOICE_TYPES.includes(file.type)) return refuse(415, 'ATTACHMENT_TYPE_NOT_ALLOWED');
+  if (file.size > INVOICE_MAX_MEGABYTES * 1024 * 1024) return refuse(413, 'ATTACHMENT_TOO_LARGE', { megabytes: INVOICE_MAX_MEGABYTES });
+  return null;
+}
+
 /** Envia a nota ou o recibo (PDF, PNG ou JPEG) de um produto. */
-export const uploadWarrantyInvoice = (productId: string, file: File) =>
-  api.upload<WarrantyProductView>(`/finance/warranties/products/${productId}/invoice`, file);
+export async function uploadWarrantyInvoice(productId: string, file: File): Promise<void> {
+  const refusal = invoiceRefusal(file);
+  if (refusal) throw refusal;
+  await api.upload(`/finance/warranties/products/${productId}/invoice`, file);
+}

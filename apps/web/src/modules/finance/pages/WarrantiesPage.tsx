@@ -8,11 +8,13 @@ import { canWrite } from '../../../lib/permissions';
 import {
   matchesSearch,
   nearestWarranty,
+  INVOICE_TYPES,
   uploadWarrantyInvoice,
   type WarrantyList,
   type WarrantyProductView,
 } from '../../../lib/warranties';
-import { Button, ConfirmDialog, DataTable, ErrorAlert, TextField } from '../../../ui';
+import { Button, ConfirmDialog, DataTable, ErrorAlert, Loading, StaleDataAlert, TextField } from '../../../ui';
+import { ProductWarranties } from './ProductWarranties';
 import { WarrantyForm } from './WarrantyForm';
 
 /** Tudo numa tabela, com a garantia que acaba primeiro no topo. Sem lista de «próximos 60 dias». */
@@ -21,6 +23,8 @@ export function WarrantiesPage({ me }: { me: Me }) {
   const writable = canWrite(me);
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<WarrantyProductView | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -53,26 +57,38 @@ export function WarrantiesPage({ me }: { me: Me }) {
     event.target.value = '';
     if (!file) return;
     setError(null);
+    setUploading(true);
     try {
       await uploadWarrantyInvoice(product.id, file);
       await refresh();
     } catch (caught) {
       setError(caught);
+    } finally {
+      setUploading(false);
     }
   }
 
   if (list.isLoading) return <div className="empty">{t('loading')}</div>;
-  if (list.isError) return <ErrorAlert error={list.error} />;
+  // With a list already on screen, a failed refresh must not take the page and its open form away.
+  if (list.isError && !list.data) return <ErrorAlert error={list.error} />;
 
   const products = (list.data?.products ?? []).filter((p) => matchesSearch(p, query));
   const today = list.data?.today ?? '';
+  const editing = list.data?.products.find((p) => p.id === editingId);
 
   return (
     <>
       <div className="page-header">
         <h1>{t('title')}</h1>
         {writable && (
-          <Button variant={creating ? 'secondary' : 'primary'} onClick={() => setCreating(!creating)} aria-expanded={creating}>
+          <Button
+            variant={creating ? 'secondary' : 'primary'}
+            onClick={() => {
+              setEditingId(null);
+              setCreating(!creating);
+            }}
+            aria-expanded={creating}
+          >
             {t('newProduct')}
           </Button>
         )}
@@ -88,6 +104,23 @@ export function WarrantiesPage({ me }: { me: Me }) {
         />
       )}
 
+      {editing && writable && (
+        <section aria-label={t('form.editTitle', { name: editing.name })}>
+          <WarrantyForm
+            key={editing.id}
+            product={editing}
+            onSaved={() => {
+              setEditingId(null);
+              void refresh();
+            }}
+            onCancel={() => setEditingId(null)}
+          />
+          <ProductWarranties key={`terms-${editing.id}`} product={editing} onChanged={refresh} />
+        </section>
+      )}
+
+      {list.isError && <StaleDataAlert />}
+      {uploading && <Loading label={t('uploading')} />}
       <TextField label={t('search')} value={query} onChange={setQuery} />
       <ErrorAlert error={error} />
 
@@ -121,7 +154,14 @@ export function WarrantiesPage({ me }: { me: Me }) {
               header: t('table.kind'),
               cell: (product) => {
                 const warranty = nearestWarranty(product);
-                return warranty ? t(`kind.${warranty.kind}`) : t('table.noWarranty');
+                if (!warranty) return t('table.noWarranty');
+                const others = product.warranties.length - 1;
+                return (
+                  <>
+                    {t(`kind.${warranty.kind}`)}
+                    {others > 0 && <div className="small muted">{t('table.otherWarranties', { count: others })}</div>}
+                  </>
+                );
               },
             },
             {
@@ -154,7 +194,7 @@ export function WarrantiesPage({ me }: { me: Me }) {
                       {product.hasInvoice ? t('table.replaceInvoice') : t('table.attachInvoice')}
                       <input
                         type="file"
-                        accept="application/pdf,image/png,image/jpeg"
+                        accept={INVOICE_TYPES.join(',')}
                         className="visually-hidden"
                         aria-label={t('table.invoiceFileFor', { name: product.name })}
                         onChange={(event) => void attachInvoice(product, event)}
@@ -169,9 +209,20 @@ export function WarrantiesPage({ me }: { me: Me }) {
                   {
                     header: t('table.actions'),
                     cell: (product: WarrantyProductView) => (
-                      <Button variant="danger" onClick={() => setRemoving(product)}>
-                        {t('table.remove')}
-                      </Button>
+                      <div className="file-action">
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setCreating(false);
+                            setEditingId(product.id);
+                          }}
+                        >
+                          {t('table.edit')}
+                        </Button>
+                        <Button variant="danger" onClick={() => setRemoving(product)}>
+                          {t('table.remove')}
+                        </Button>
+                      </div>
                     ),
                   },
                 ]

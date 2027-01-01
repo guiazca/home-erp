@@ -122,6 +122,19 @@ describe('warranties page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('ATTACHMENT_EMPTY', { ns: 'errors' }));
   });
 
+  it('refuses a file that is too large or of another type before sending it', async () => {
+    const calls = mockApi({ 'GET /finance/warranties': { body: list } });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    const input = await screen.findByLabelText('Nota ou recibo de Torradeira');
+    const large = new File(['x'], 'foto.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(large, 'size', { value: 10 * 1024 * 1024 + 1 });
+    fireEvent.change(input, { target: { files: [large] } });
+    expect((await screen.findByRole('alert')).textContent).toContain('10 MB');
+    fireEvent.change(input, { target: { files: [new File(['x'], 'nota.heic', { type: 'image/heic' })] } });
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('PDF, PNG'));
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
   it('closes the dialog and shows the reason when a product cannot be removed', async () => {
     mockApi({
       'GET /finance/warranties': { body: list },
@@ -142,5 +155,59 @@ describe('warranties page', () => {
     expect(screen.queryByRole('button', { name: 'Novo produto' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remover' })).toBeNull();
     expect(screen.queryByLabelText('Nota ou recibo de Torradeira')).toBeNull();
+  });
+
+  it('edits a product, and adds the extension to one that already has a warranty', async () => {
+    const calls = mockApi({
+      'GET /finance/warranties': { body: list },
+      'POST /finance/warranties/products/p1/warranties': { status: 201, body: list.products[0] },
+      'PATCH /finance/warranties/products/p1': { body: list.products[0] },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0]!);
+
+    // The extension starts on the purchase date unless the person says otherwise; the end is asked for.
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar garantia' }));
+    expect(await screen.findByText('Indique o fim da garantia.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Fim da garantia'), { target: { value: '2031-12-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar garantia' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'EXTENDED', startDate: '2026-12-01', endDate: '2031-12-01' });
+
+    fireEvent.change(screen.getByLabelText('Loja'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull());
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      name: 'Máquina de lavar',
+      brand: 'Marca A',
+      storeName: null,
+      purchaseDate: '2026-12-01',
+    });
+  });
+
+  it('removes one warranty after asking, and keeps the product', async () => {
+    const calls = mockApi({
+      'GET /finance/warranties': { body: list },
+      'DELETE /finance/warranties/warranties/w1': { status: 204 },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Remover garantia' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    const dialog = document.querySelector('dialog')!;
+    expect(dialog.textContent).toContain('20/01/2027');
+    fireEvent.click(within(dialog).getByText('Remover garantia'));
+    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual(['/finance/warranties/warranties/w1']);
+  });
+
+  it('says how many other warranties a product has', async () => {
+    const product = list.products[0]!;
+    const extension = { ...product.warranties[0]!, id: 'w9', kind: 'EXTENDED' as const, endDate: '2031-12-01' };
+    mockApi({
+      'GET /finance/warranties': { body: { ...list, products: [{ ...product, warranties: [...product.warranties, extension] }] } },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    expect(await screen.findByText('mais 1 garantia')).toBeTruthy();
   });
 });

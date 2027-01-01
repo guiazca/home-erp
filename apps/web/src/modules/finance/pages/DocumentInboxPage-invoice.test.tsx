@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import i18next from '../../../i18n';
 import { DocumentInboxPage } from './DocumentInboxPage';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 
@@ -62,8 +63,8 @@ describe('DocumentInboxPage: keeping the invoice of an approved purchase', () =>
   });
 
   it('still says the invoice was not kept, and why, after the document left the list', async () => {
-    await approveWithInvoice({ status: 413, body: { status: 413, messageCode: 'ATTACHMENT_TOO_LARGE', messageParams: { megabytes: 10 } } });
+    await approveWithInvoice({ status: 400, body: { status: 400, messageCode: 'ATTACHMENT_CONTENT_TYPE_MISMATCH' } });
     expect(await screen.findByText(/A despesa e os produtos de FT SINT\/1 ficaram guardados, mas a nota não/)).toBeTruthy();
-    expect(screen.getByText(/10 MB/)).toBeTruthy();
+    expect(screen.getByText(i18next.t('ATTACHMENT_CONTENT_TYPE_MISMATCH', { ns: 'errors' }))).toBeTruthy();
   });
 });

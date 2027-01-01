@@ -2,7 +2,6 @@
   "title": "Warranties",
   "newProduct": "New product",
   "loading": "Loading…",
-  "cancel": "Cancel",
   "save": "Save",
   "saving": "Saving…",
   "search": "Search by name, brand or store",
@@ -19,7 +18,8 @@
     "purchaseDate": "Purchase date",
     "kind": "Warranty type",
     "endDate": "Warranty ends",
-    "endHint": "Leave empty if the warranty is not known."
+    "endHint": "Leave empty if the warranty is not known.",
+    "editTitle": "Edit {{name}}"
   },
   "kind": {
     "LEGAL": "Statutory",
@@ -46,11 +46,23 @@
     "invoiceFileFor": "Invoice or receipt for {{name}}",
     "remove": "Remove",
     "noWarranty": "No warranty",
-    "fromExpense": "Expense: {{description}}"
+    "fromExpense": "Expense: {{description}}",
+    "edit": "Edit",
+    "otherWarranties_one": "{{count}} more warranty",
+    "otherWarranties_other": "{{count}} more warranties"
   },
   "remove": {
     "title": "Remove {{name}}?",
     "body": "The product and its warranties leave the list. The linked expense is not changed.",
     "confirm": "Remove"
+  },
+  "uploading": "Saving the invoice…",
+  "terms": {
+    "caption": "Warranties of {{name}}",
+    "start": "Warranty starts",
+    "add": "Add warranty",
+    "remove": "Remove warranty",
+    "removeTitle": "Remove the “{{kind}}” warranty that ends on {{date}}?",
+    "endRequired": "Enter when the warranty ends."
   }
 }
