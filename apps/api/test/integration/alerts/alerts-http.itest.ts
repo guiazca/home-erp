@@ -62,7 +62,7 @@ beforeAll(async () => {
   households = [scopeHousehold, await householdIdOf(b)];
   const { email } = await t.prisma.user.findUniqueOrThrow({ where: { id: a.userId }, select: { email: true } });
   aiKey = await issueApiToken(t.prisma, email, 1);
-});
+}, 60_000);
 
 afterAll(async () => {
   // Reads go with their alerts (cascade). Only this file's households: the database is shared.

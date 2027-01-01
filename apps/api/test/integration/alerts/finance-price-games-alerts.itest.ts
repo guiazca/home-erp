@@ -107,7 +107,7 @@ beforeAll(async () => {
   });
 
   await t.app.get(AlertCollector).run(now, [householdA, householdB]);
-});
+}, 60_000);
 
 afterAll(async () => {
   // Reads go with their alerts (cascade). Only this file's households: the database is shared.
