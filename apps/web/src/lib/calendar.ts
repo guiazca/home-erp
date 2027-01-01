@@ -31,7 +31,17 @@ export interface CalendarResponse {
   totalsByCurrency: Array<{ currency: string; toPay: string; withoutAmount: number }>;
 }
 
-const SOURCE_KEYS = ['CARD_STATEMENT', 'CARD_CLOSING', 'INSTALLMENT', 'BILL', 'RECURRING', 'CONTRACT', 'BENEFIT_TOPUP', 'MANUAL'] as const;
+const SOURCE_KEYS = [
+  'CARD_STATEMENT',
+  'CARD_CLOSING',
+  'INSTALLMENT',
+  'BILL',
+  'RECURRING',
+  'CONTRACT',
+  'BENEFIT_TOPUP',
+  'WARRANTY',
+  'MANUAL',
+] as const;
 
 export const SOURCE_LABELS: Record<string, string> = catalogRecord(SOURCE_KEYS, (source) =>
   i18next.t(`calendar.source.${source}`, { ns: 'labels' }),

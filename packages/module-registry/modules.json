@@ -104,6 +104,14 @@
     "app": "finance"
   },
   {
+    "id": "warranties",
+    "group": "commitments",
+    "path": "/garantias",
+    "labelKey": "nav.links.warranties",
+    "access": "read",
+    "app": "finance"
+  },
+  {
     "id": "documents",
     "group": "commitments",
     "path": "/documentos",
