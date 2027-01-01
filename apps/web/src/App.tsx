@@ -24,6 +24,7 @@ import { LoginPage } from './platform/pages/LoginPage';
 import { DashboardPage } from './modules/finance/pages/DashboardPage';
 import { AccountsPage } from './modules/finance/pages/AccountsPage';
 import { ContractsPage } from './modules/finance/pages/ContractsPage';
+import { WarrantiesPage } from './modules/finance/pages/WarrantiesPage';
 import { DocumentInboxPage } from './modules/finance/pages/DocumentInboxPage';
 import { BenefitCardsPage } from './modules/finance/pages/BenefitCardsPage';
 import { InvestmentsPage } from './modules/finance/pages/InvestmentsPage';
@@ -150,6 +151,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
   '/instalar': 'pages.install',
   '/servicos': 'pages.utilities',
   '/contratos': 'pages.contracts',
+  '/garantias': 'pages.warranties',
   '/documentos': 'pages.documents',
   '/importar': 'pages.import',
   '/configuracoes/utilizadores': 'pages.users',
@@ -446,6 +448,7 @@ export function App() {
           <Route path="/instalar" element={<InstallAppPage module={only} />} />
           <Route path="/servicos" element={appPage('finance', <UtilitiesPage me={me} />)} />
           <Route path="/contratos" element={appPage('finance', <ContractsPage me={me} />)} />
+          <Route path="/garantias" element={appPage('finance', <WarrantiesPage me={me} />)} />
           <Route path="/documentos" element={appPage('finance', <DocumentInboxPage me={me} />)} />
           <Route path="/importar" element={appPage('finance', <ImportPage me={me} />)} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />

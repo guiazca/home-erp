@@ -35,6 +35,7 @@ export const queryKeys = {
     benefitPayment: (cardId: string) => ['accounts', 'benefit-payment', cardId] as const,
   },
   benefitCards: { all: ['benefit-cards'], list: (personId: Maybe) => ['benefit-cards', personId] as const },
+  warranties: { all: ['warranties'], list: () => ['warranties', 'list'] as const },
   benefitMovements: { all: ['benefit-movements'], ofCard: (cardId: string) => ['benefit-movements', cardId] as const },
   benefitReport: { all: ['benefit-report'], one: (month: string, personId: Maybe) => ['benefit-report', month, personId] as const },
   benefitReversible: { all: ['benefit-reversible'], ofCard: (cardId: string) => ['benefit-reversible', cardId] as const },

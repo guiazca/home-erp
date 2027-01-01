@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { ConfirmDialog, Button, Checkbox, EmptyState, ErrorAlert, Loading, SelectField } from '../../../ui';
+import { ConfirmDialog, Button, Checkbox, DateField, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
 import { queryKeys } from '../../../lib/query-keys';
+import { uploadWarrantyInvoice, type WarrantyList } from '../../../lib/warranties';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -87,6 +88,37 @@ export function DocumentInboxPage({ me }: { me: Me }) {
   );
 }
 
+/**
+ * Liga o ficheiro da nota a cada produto que esta aprovação acabou de criar. A lista de garantias
+ * diz quais são: os que têm esta despesa como origem.
+ */
+export async function keepInvoiceFor(transactionId: string, file: File): Promise<void> {
+  const list = await api.get<WarrantyList>('/finance/warranties');
+  for (const product of list.products.filter((p) => p.expense?.id === transactionId)) {
+    await uploadWarrantyInvoice(product.id, file);
+  }
+}
+
+/** Um produto escrito no ecrã de revisão, antes de ser gravado com a despesa. */
+interface ProductDraft {
+  name: string;
+  endDate: string;
+}
+
+/**
+ * Prepara os produtos para a aprovação: sem nome não entra; sem fim de garantia entra só o nome.
+ * A garantia começa na data do documento (o servidor trata disso).
+ */
+export function productsToRegister(drafts: ProductDraft[], documentDate: string) {
+  return drafts
+    .filter((p) => p.name.trim() !== '')
+    .map((p) => ({
+      name: p.name.trim(),
+      purchaseDate: documentDate,
+      warranties: p.endDate ? [{ kind: 'LEGAL' as const, startDate: documentDate, endDate: p.endDate }] : [],
+    }));
+}
+
 function DocumentRow({
   item,
   writable,
@@ -108,6 +140,12 @@ function DocumentRow({
   const [categoryId, setCategoryId] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [separate, setSeparate] = useState(false);
+  /** Produtos com garantia desta compra. Pão e outros bens sem garantia não entram aqui. */
+  const [withProducts, setWithProducts] = useState(false);
+  const [products, setProducts] = useState<ProductDraft[]>([]);
+  /** Opcional: guardar a nota (PDF ou imagem) ligada a cada produto desta compra. */
+  const [keepInvoice, setKeepInvoice] = useState(false);
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
 
   const [kind, sourceId] = target.split(':');
   const source: { accountId?: string; cardId?: string } = kind === 'account' ? { accountId: sourceId } : { cardId: sourceId };
@@ -126,15 +164,22 @@ function DocumentRow({
 
   const approve = useMutation({
     mutationFn: (linkToTransactionId: string | void) =>
-      api.post(`/finance/documents/inbox/${item.id}/approve`, {
+      api.post<{ transactionId: string }>(`/finance/documents/inbox/${item.id}/approve`, {
         ...source,
         categoryId,
         currency: DOCUMENT_CURRENCY,
         linkToTransactionId: linkToTransactionId || undefined,
         separateMovement: (!linkToTransactionId && separate) || undefined,
+        products: withProducts ? productsToRegister(products, item.documentDate) : undefined,
       }),
-    onSuccess: () => {
+    onSuccess: async (result) => {
       setError(null);
+      try {
+        if (keepInvoice && invoiceFile && withProducts) await keepInvoiceFor(result.transactionId, invoiceFile);
+      } catch (caught) {
+        // A despesa já está gravada: o erro diz só que a nota não ficou, e a página Garantias serve para a anexar.
+        setError(caught);
+      }
       refresh();
     },
     onError: (e) => setError(e),
@@ -225,6 +270,50 @@ function DocumentRow({
                 ))}
               </ul>
               <Checkbox label={t('item.separate')} checked={separate} onChange={setSeparate} />
+            </div>
+          )}
+          <Checkbox label={t('item.hasWarranties')} checked={withProducts} onChange={setWithProducts} />
+          {withProducts && (
+            <fieldset className="inbox-products">
+              <legend>{t('item.productsTitle')}</legend>
+              <p className="muted small flush">{t('item.productsHint')}</p>
+              {products.map((p, index) => (
+                <div className="form-row" key={index}>
+                  <TextField
+                    label={t('item.productName')}
+                    value={p.name}
+                    onChange={(name) => setProducts(products.map((q, i) => (i === index ? { ...q, name } : q)))}
+                  />
+                  <DateField
+                    label={t('item.productEnd')}
+                    value={p.endDate}
+                    onChange={(endDate) => setProducts(products.map((q, i) => (i === index ? { ...q, endDate } : q)))}
+                    hint={t('item.productEndHint')}
+                  />
+                  <Button variant="secondary" onClick={() => setProducts(products.filter((_, i) => i !== index))}>
+                    {t('item.removeProduct')}
+                  </Button>
+                </div>
+              ))}
+              <Button variant="secondary" onClick={() => setProducts([...products, { name: '', endDate: '' }])}>
+                {t('item.addProduct')}
+              </Button>
+            </fieldset>
+          )}
+          {withProducts && productsToRegister(products, item.documentDate).length > 0 && (
+            <div className="inbox-products">
+              <Checkbox label={t('item.keepInvoice')} checked={keepInvoice} onChange={setKeepInvoice} />
+              {keepInvoice && (
+                <label className="field">
+                  <span>{t('item.invoiceFile')}</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,image/png,image/jpeg"
+                    onChange={(event) => setInvoiceFile(event.target.files?.[0] ?? null)}
+                  />
+                  <span className="muted small">{t('item.keepInvoiceHint')}</span>
+                </label>
+              )}
             </div>
           )}
           <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
