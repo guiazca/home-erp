@@ -453,6 +453,7 @@ model Transaction {
   reversalOf Transaction?  @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
   reversals  Transaction[] @relation("Reversal")
 
+  warrantyProducts WarrantyProduct[]
   postings        Posting[]
   billPayments    BillPayment[]
   /// Links where this transaction is the money received back.
@@ -1552,5 +1553,70 @@ model TransferPair {
   @@index([debitTransactionId])
   @@index([creditTransactionId])
   @@map("transfer_pairs")
+  @@schema("finance")
+}
+
+enum WarrantyKind {
+  LEGAL
+  MANUFACTURER
+  EXTENDED
+
+  @@schema("finance")
+}
+
+/// A product the household owns, with its warranties and the proof of purchase (ADR-0065).
+/// Private data: every read filters by householdId. The expense link is optional and
+/// descriptive: the product never changes the expense, and the expense never changes it.
+model WarrantyProduct {
+  id           String    @id @db.Uuid
+  householdId  String    @db.Uuid
+  name         String
+  brand        String?
+  model        String?
+  storeName    String?
+  /// Purchase date (civil date), as the household wrote it.
+  purchaseDate DateTime? @db.Date
+  /// Delivery date: the legal warranty counts from delivery, not from purchase.
+  deliveryDate DateTime? @db.Date
+  notes        String?
+
+  /// Expense this product came from, when there is one.
+  transactionId String? @db.Uuid
+  /// Original invoice or receipt (PDF, PNG or JPEG) kept as proof of purchase.
+  invoiceFileId String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  invoice     FileObject?  @relation(fields: [invoiceFileId], references: [id], onDelete: SetNull)
+  warranties  Warranty[]
+
+  @@index([householdId, name])
+  @@index([transactionId])
+  @@index([invoiceFileId])
+  @@map("warranty_products")
+  @@schema("finance")
+}
+
+model Warranty {
+  id          String       @id @db.Uuid
+  householdId String       @db.Uuid
+  productId   String       @db.Uuid
+  kind        WarrantyKind
+  startDate   DateTime     @db.Date
+  endDate     DateTime     @db.Date
+  notes       String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  product   WarrantyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, endDate])
+  @@index([productId])
+  @@map("warranties")
   @@schema("finance")
 }

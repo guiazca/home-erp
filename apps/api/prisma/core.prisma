@@ -35,6 +35,7 @@ model Household {
   contracts             Contract[]
   bills                 Bill[]
   importBatches         ImportBatch[]
+  warrantyProducts      WarrantyProduct[]
   budgets               Budget[]
   investmentPortfolios  InvestmentPortfolio[]
   investmentAssets      InvestmentAsset[]
@@ -55,6 +56,7 @@ model Household {
   downloadJobs              DownloadJob[]
   claimAttempts             ClaimAttempt[]
   wishlistEntries           WishlistEntry[]
+  warranties                Warranty[]
 
   @@map("households")
   @@schema("core")
@@ -330,6 +332,7 @@ model FileObject {
   household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
   attachments   Attachment[]
   importBatches ImportBatch[]
+  warrantyProducts WarrantyProduct[]
 
   @@index([householdId])
   @@index([sha256])
