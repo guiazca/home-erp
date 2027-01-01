@@ -67,7 +67,7 @@ describe('idioma da instalação', () => {
     const view = await instance.setLanguage(admin, 'pt-PT');
 
     expect(view.language).toBe('pt-PT');
-    expect(view.supportedLanguages).toEqual(['pt-PT', 'en', 'es', 'pl']);
+    expect(view.supportedLanguages).toEqual(['pt-PT', 'pt-BR', 'en', 'es', 'pl']);
     expect((await instance.settings()).language).toBe('pt-PT');
     expect(activeLocale()).toBe('pt-PT');
   });
@@ -91,7 +91,7 @@ describe('idioma da instalação', () => {
     const state = await instance.publicState();
 
     expect(state.language).toBe('pt-PT');
-    expect(state.supportedLanguages).toEqual(['pt-PT', 'en', 'es', 'pl']);
+    expect(state.supportedLanguages).toEqual(['pt-PT', 'pt-BR', 'en', 'es', 'pl']);
     expect(state.firstAccess).toBe(false);
     expect(Object.keys(state).sort()).toEqual(['firstAccess', 'language', 'registrationOpen', 'supportedLanguages']);
   });
