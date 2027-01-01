@@ -35,7 +35,7 @@ export function loadErrorsCatalog(dir: string): Record<string, string> {
     if (!/^errors.*\.json$/.test(name)) continue;
     const part = JSON.parse(readFileSync(join(dir, name), 'utf8')) as Record<string, string>;
     for (const code of Object.keys(part)) {
-      if (code in catalog) throw new Error(`messageCode duplicado no catálogo: ${code} (${name})`);
+      if (code in catalog) throw new Error(`duplicate messageCode in the catalog: ${code} (${name})`);
     }
     Object.assign(catalog, part);
   }

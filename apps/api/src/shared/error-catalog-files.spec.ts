@@ -19,6 +19,6 @@ describe('errors catalog files (ADR-0064)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'errors-'));
     writeFileSync(join(dir, 'errors-a.json'), JSON.stringify({ SAME_CODE: 'um' }));
     writeFileSync(join(dir, 'errors-b.json'), JSON.stringify({ SAME_CODE: 'dois' }));
-    expect(() => loadErrorsCatalog(dir)).toThrow(/messageCode duplicado.*SAME_CODE/);
+    expect(() => loadErrorsCatalog(dir)).toThrow(/duplicate messageCode.*SAME_CODE/);
   });
 });
