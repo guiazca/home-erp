@@ -445,6 +445,36 @@ button.secondary:hover:not(:disabled) {
   background: var(--color-surface-sunken);
 }
 
+/* A label that opens the file picker, beside the link to the stored file. */
+label.button {
+  display: inline-block;
+}
+
+label.button.secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+label.button:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.file-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (min-width: 601px) {
+  .file-action {
+    justify-content: flex-start;
+  }
+}
+
 button.danger {
   background: var(--color-negative);
 }

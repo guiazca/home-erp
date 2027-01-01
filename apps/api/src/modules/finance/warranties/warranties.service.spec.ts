@@ -61,7 +61,9 @@ function fakePrisma(): PrismaService {
         return Promise.resolve({ count: ids.length });
       },
     },
+    auditEvent: { create: () => Promise.resolve({}) },
     warranty: {
+      findFirst: ({ where }: { where: Row }) => warranties.find((row) => matches(row, where)) ?? null,
       create: ({ data }: { data: Row }) => {
         warranties.push({ notes: null, ...data });
         return Promise.resolve(data);
@@ -121,6 +123,26 @@ describe('WarrantiesService', () => {
     const list = await service.list(HOUSE_A, NOW);
     expect(list.today).toBe('2027-01-01');
     expect(list.products.map((p) => p.name)).toEqual(['Perto', 'Longe']);
+  });
+
+  it('puts the warranty that still runs before the one that ended, and ended products last', async () => {
+    const service = new WarrantiesService(fakePrisma(), NO_ATTACHMENTS);
+    const ended = (endDate: string) => ({ kind: 'LEGAL' as const, startDate: '2020-01-01', endDate });
+    await service.createProduct(HOUSE_A, { name: 'Acabou', warranties: [ended('2024-01-01'), ended('2025-01-01')] }, NOW);
+    await service.createProduct(HOUSE_A, { name: 'Sem garantia' }, NOW);
+    await service.createProduct(
+      HOUSE_A,
+      { name: 'Com extensão', warranties: [ended('2026-01-01'), { ...twoYears, kind: 'EXTENDED' }] },
+      NOW,
+    );
+
+    const { products } = await service.list(HOUSE_A, NOW);
+    expect(products.map((p) => p.name)).toEqual(['Com extensão', 'Sem garantia', 'Acabou']);
+    expect(products[0]?.warranties.map((w) => [w.kind, w.status])).toEqual([
+      ['EXTENDED', 'ACTIVE'],
+      ['LEGAL', 'ENDED'],
+    ]);
+    expect(products[2]?.warranties[0]?.endDate).toBe('2025-01-01');
   });
 
   it('never shows, changes or deletes another household product', async () => {

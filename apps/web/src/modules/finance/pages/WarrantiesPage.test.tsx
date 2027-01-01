@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import i18next from '../../../i18n';
 import { WarrantiesPage } from './WarrantiesPage';
 import { ME, mockApi, renderWithClient } from '../../../test-utils';
 import type { WarrantyList } from '../../../lib/warranties';
@@ -82,5 +83,64 @@ describe('warranties page', () => {
     renderWithClient(<WarrantiesPage me={ME} />);
     await waitFor(() => expect(screen.queryByText('A carregar…')).toBeNull());
     expect(document.querySelector('.alert, [role="alert"]')).not.toBeNull();
+  });
+
+  it('registers a product with its warranty from the form, dated from the purchase', async () => {
+    const calls = mockApi({
+      'GET /finance/warranties': { body: { today: '2027-01-01', products: [] } },
+      'POST /finance/warranties/products': { status: 201, body: list.products[0] },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo produto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Indique o nome do produto.')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Nome do produto'), { target: { value: ' Forno ' } });
+    fireEvent.change(screen.getByLabelText('Data de compra'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Tipo de garantia'), { target: { value: 'EXTENDED' } });
+    fireEvent.change(screen.getByLabelText('Fim da garantia'), { target: { value: '2029-12-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull());
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      name: 'Forno',
+      brand: null,
+      storeName: null,
+      purchaseDate: '2026-12-01',
+      warranties: [{ kind: 'EXTENDED', startDate: '2026-12-01', endDate: '2029-12-01' }],
+    });
+  });
+
+  it('gives the reason of the server when the invoice is refused, not a connection failure', async () => {
+    mockApi({
+      'GET /finance/warranties': { body: list },
+      'POST /finance/warranties/products/p2/invoice': { status: 400, body: { status: 400, messageCode: 'ATTACHMENT_EMPTY' } },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    const file = new File([], 'vazio.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Nota ou recibo de Torradeira'), { target: { files: [file] } });
+    expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('ATTACHMENT_EMPTY', { ns: 'errors' }));
+  });
+
+  it('closes the dialog and shows the reason when a product cannot be removed', async () => {
+    mockApi({
+      'GET /finance/warranties': { body: list },
+      'DELETE /finance/warranties/products/p1': { status: 404, body: { status: 404, messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' } },
+    });
+    renderWithClient(<WarrantiesPage me={ME} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Remover' }))[0]!);
+    const dialog = document.querySelector('dialog')!;
+    fireEvent.click(within(dialog).getByText('Remover'));
+    expect(await screen.findByText('Produto não encontrado.')).toBeTruthy();
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('offers no change to someone who can only read', async () => {
+    mockApi({ 'GET /finance/warranties': { body: list } });
+    renderWithClient(<WarrantiesPage me={{ ...ME, readOnly: true }} />);
+    await screen.findByText('Máquina de lavar');
+    expect(screen.queryByRole('button', { name: 'Novo produto' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remover' })).toBeNull();
+    expect(screen.queryByLabelText('Nota ou recibo de Torradeira')).toBeNull();
   });
 });

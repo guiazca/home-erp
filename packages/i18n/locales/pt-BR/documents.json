@@ -27,7 +27,7 @@
     "productEndHint": "Deixe vazio se o produto serve só como registro.",
     "addProduct": "Adicionar produto",
     "removeProduct": "Remover produto",
-    "keepInvoice": "Guardar a nota no sistema (opcional)",
+    "keepInvoice": "Salvar a nota no sistema (opcional)",
     "invoiceFile": "Arquivo da nota ou recibo",
     "keepInvoiceHint": "PDF, PNG ou JPEG. Fica ligado a cada produto desta compra; você pode anexar depois na página Garantias."
   },
@@ -35,5 +35,6 @@
     "title": "Rejeitar este documento?",
     "body": "«{{name}}» sai da caixa sem criar despesa e não há como o recuperar neste tela.",
     "confirm": "Rejeitar documento"
-  }
+  },
+  "invoiceNotKept": "A despesa e os produtos de {{name}} foram salvos, mas a nota não. Você pode anexá-la na página Garantias."
 }

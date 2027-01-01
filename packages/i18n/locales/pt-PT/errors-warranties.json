@@ -5,6 +5,6 @@
   "WARRANTY_NAME_TOO_LONG": "O nome do produto tem no máximo 200 caracteres.",
   "WARRANTY_END_BEFORE_START": "A data de fim tem de ser posterior à de início.",
   "WARRANTY_KIND_INVALID": "Tipo de garantia inválido.",
-  "WARRANTY_INVOICE_NOT_FOUND": "A nota fiscal não está guardada para este produto.",
+  "WARRANTY_INVOICE_NOT_FOUND": "Este produto não tem nota ou recibo guardado.",
   "WARRANTY_EXPENSE_NOT_FOUND": "Despesa não encontrada."
 }

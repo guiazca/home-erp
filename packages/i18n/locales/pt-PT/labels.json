@@ -26,7 +26,8 @@
       "OVERDUE": "Em atraso"
     },
     "manualDone": "Concluído",
-    "statusUnknown": "Estado desconhecido"
+    "statusUnknown": "Estado desconhecido",
+    "warrantyEnd": "Fim da garantia — {{name}}"
   },
   "contracts": {
     "audit": {

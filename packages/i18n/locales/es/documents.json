@@ -35,5 +35,6 @@
     "title": "¿Rechazar este documento?",
     "body": "«{{name}}» sale de la bandeja sin crear un gasto, y no hay forma de recuperarlo en esta pantalla.",
     "confirm": "Rechazar documento"
-  }
+  },
+  "invoiceNotKept": "El gasto y los productos de {{name}} se guardaron, pero la factura no. Puede adjuntarla en la página Garantías."
 }

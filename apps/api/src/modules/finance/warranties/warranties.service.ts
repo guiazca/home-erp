@@ -4,6 +4,8 @@ import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { formatIso, parseIso } from '../../../shared/dates';
 import { todayIn } from '../../../shared/today';
 import { newId } from '../../../shared/id';
+import { actorTypeOf } from '../../../shared/audit-actor';
+import { auditChanges, auditStamp } from '../../../platform/audit/audit-event';
 import { warrantyStatus, type WarrantyStatus } from './warranty-status';
 import { AttachmentsService, type AttachmentUpload } from '../../../platform/attachments/attachments.service';
 
@@ -54,7 +56,7 @@ export interface ProductView {
   hasInvoice: boolean;
   /** The expense this product came from, when one was linked: only its id, date and description. */
   expense: { id: string; date: string; description: string } | null;
-  /** Nearest end first, so the product that needs attention comes first. */
+  /** Warranties still running first, the nearest end on top; ended ones after them, the latest first. */
   warranties: WarrantyView[];
 }
 
@@ -121,6 +123,48 @@ export function productCreateData(
   };
 }
 
+const AUDITED_FIELDS = ['name', 'brand', 'model', 'storeName', 'purchaseDate', 'deliveryDate', 'notes', 'transactionId'] as const;
+const WARRANTY_FIELDS = ['kind', 'startDate', 'endDate', 'notes'] as const;
+
+/** Writes one line of the household's history about a product, in the same commit as the change. */
+async function recordProductEvent(
+  tx: Prisma.TransactionClient,
+  action: string,
+  event: {
+    householdId: string;
+    productId: string;
+    actorId: string | undefined;
+    changes: Prisma.InputJsonObject;
+    changedFields?: string[];
+  },
+): Promise<void> {
+  const { householdId, productId, actorId, changes, changedFields } = event;
+  await tx.auditEvent.create({
+    data: {
+      ...auditStamp(),
+      householdId,
+      actorType: actorTypeOf(actorId),
+      actorId,
+      action,
+      entityType: 'WarrantyProduct',
+      entityId: productId,
+      changes,
+      ...(changedFields ? { changedFields } : {}),
+    },
+  });
+}
+
+/** Inserts a product prepared by `productCreateData` and records who registered it. */
+export async function insertProduct(
+  tx: Prisma.TransactionClient,
+  data: ReturnType<typeof productCreateData>,
+  actorId: string | undefined,
+): Promise<void> {
+  await tx.warrantyProduct.create({ data });
+  const changes = auditChanges(null, data, AUDITED_FIELDS);
+  await recordProductEvent(tx, 'warranty_product.created', { householdId: data.householdId, productId: data.id, actorId, changes });
+}
+
 type ProductRow = {
   id: string;
   name: string;
@@ -159,15 +203,13 @@ export class WarrantiesService {
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
     const products = rows.map((row) => this.view(row, today));
-    products.sort((a, b) => nearestEnd(a) - nearestEnd(b));
+    products.sort(byAttention);
     return { today: formatIso(today), products };
   }
 
-  async createProduct(householdId: string, input: ProductInput, now: Date = new Date()): Promise<ProductView> {
+  async createProduct(householdId: string, input: ProductInput, now: Date = new Date(), actorId?: string): Promise<ProductView> {
     const data = productCreateData(householdId, input, now);
-    await this.prisma.$transaction(async (tx) => {
-      await tx.warrantyProduct.create({ data });
-    });
+    await this.prisma.$transaction((tx) => insertProduct(tx, data, actorId));
     return this.get(householdId, data.id, now);
   }
 
@@ -183,8 +225,14 @@ export class WarrantiesService {
     return this.view(row, await this.today(householdId, now));
   }
 
-  async updateProduct(householdId: string, id: string, input: Partial<ProductInput>, now: Date = new Date()): Promise<ProductView> {
-    const current = await this.prisma.warrantyProduct.findFirst({ where: { id, householdId }, select: { id: true } });
+  async updateProduct(
+    householdId: string,
+    id: string,
+    input: Partial<ProductInput>,
+    now: Date = new Date(),
+    actorId?: string,
+  ): Promise<ProductView> {
+    const current = await this.prisma.warrantyProduct.findFirst({ where: { id, householdId } });
     if (!current) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) data.name = checkName(input.name);
@@ -195,20 +243,43 @@ export class WarrantiesService {
     if (input.purchaseDate !== undefined) data.purchaseDate = optionalDate(input.purchaseDate);
     if (input.deliveryDate !== undefined) data.deliveryDate = optionalDate(input.deliveryDate);
     if (input.transactionId !== undefined) data.transactionId = await this.expenseId(householdId, input.transactionId);
-    await this.prisma.warrantyProduct.updateMany({ where: { id, householdId }, data });
+    const changes = auditChanges(current, data, AUDITED_FIELDS);
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.warrantyProduct.updateMany({ where: { id, householdId }, data });
+      if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+      const changedFields = Object.keys(changes);
+      if (changedFields.length === 0) return;
+      await recordProductEvent(tx, 'warranty_product.updated', { householdId, productId: id, actorId, changes, changedFields });
+    });
     return this.get(householdId, id, now);
   }
 
-  async deleteProduct(householdId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.warrantyProduct.deleteMany({ where: { id, householdId } });
-    if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+  async deleteProduct(householdId: string, id: string, actorId?: string): Promise<void> {
+    const product = await this.prisma.warrantyProduct.findFirst({ where: { id, householdId } });
+    if (!product) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.warrantyProduct.deleteMany({ where: { id, householdId } });
+      if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
+      const changes = auditChanges(product, null, AUDITED_FIELDS);
+      await recordProductEvent(tx, 'warranty_product.removed', { householdId, productId: id, actorId, changes });
+    });
   }
 
-  async addWarranty(householdId: string, productId: string, input: WarrantyInput, now: Date = new Date()): Promise<ProductView> {
+  async addWarranty(
+    householdId: string,
+    productId: string,
+    input: WarrantyInput,
+    now: Date = new Date(),
+    actorId?: string,
+  ): Promise<ProductView> {
     const product = await this.prisma.warrantyProduct.findFirst({ where: { id: productId, householdId }, select: { id: true } });
     if (!product) throw new NotFoundException({ messageCode: 'WARRANTY_PRODUCT_NOT_FOUND' });
     const data = checkWarranty(input);
-    await this.prisma.warranty.create({ data: { id: newId(), householdId, productId, createdAt: now, ...data } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.warranty.create({ data: { id: newId(), householdId, productId, createdAt: now, ...data } });
+      const changes = auditChanges(null, data, WARRANTY_FIELDS);
+      await recordProductEvent(tx, 'warranty.added', { householdId, productId, actorId, changes });
+    });
     return this.get(householdId, productId, now);
   }
 
@@ -243,9 +314,15 @@ export class WarrantiesService {
     return this.attachments.downloadFile(householdId, product.invoiceFileId);
   }
 
-  async deleteWarranty(householdId: string, id: string): Promise<void> {
-    const { count } = await this.prisma.warranty.deleteMany({ where: { id, householdId } });
-    if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_NOT_FOUND' });
+  async deleteWarranty(householdId: string, id: string, actorId?: string): Promise<void> {
+    const warranty = await this.prisma.warranty.findFirst({ where: { id, householdId } });
+    if (!warranty) throw new NotFoundException({ messageCode: 'WARRANTY_NOT_FOUND' });
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.warranty.deleteMany({ where: { id, householdId } });
+      if (count === 0) throw new NotFoundException({ messageCode: 'WARRANTY_NOT_FOUND' });
+      const changes = auditChanges(warranty, null, WARRANTY_FIELDS);
+      await recordProductEvent(tx, 'warranty.removed', { householdId, productId: warranty.productId, actorId, changes });
+    });
   }
 
   /** An expense of this household, or null to unlink. Another household's expense is "not found". */
@@ -276,7 +353,7 @@ export class WarrantiesService {
         ? { id: row.transaction.id, date: formatIso(row.transaction.date), description: row.transaction.description }
         : null,
       warranties: [...row.warranties]
-        .sort((a, b) => a.endDate.getTime() - b.endDate.getTime() || a.id.localeCompare(b.id))
+        .sort((a, b) => a.id.localeCompare(b.id))
         .map((w) => ({
           id: w.id,
           kind: w.kind,
@@ -284,12 +361,23 @@ export class WarrantiesService {
           endDate: formatIso(w.endDate),
           notes: w.notes,
           status: warrantyStatus(w.endDate, today),
-        })),
+        }))
+        .sort(runningFirst),
     };
   }
 }
 
-function nearestEnd(product: ProductView): number {
-  const ends = product.warranties.map((w) => parseIso(w.endDate).getTime());
-  return ends.length ? Math.min(...ends) : Number.POSITIVE_INFINITY;
+/** Running warranties by nearest end, then the ended ones, the latest first. Dates are ISO, so text order is date order. */
+function runningFirst(a: WarrantyView, b: WarrantyView): number {
+  const ended = Number(a.status === 'ENDED') - Number(b.status === 'ENDED');
+  if (ended !== 0) return ended;
+  const byEnd = a.endDate.localeCompare(b.endDate);
+  return a.status === 'ENDED' ? -byEnd : byEnd;
+}
+
+/** Products that still have a running warranty, then those without any, then those where all have ended. */
+function byAttention(a: ProductView, b: ProductView): number {
+  const rank = (first: WarrantyView | undefined) => (!first ? 1 : first.status === 'ENDED' ? 2 : 0);
+  const [x, y] = [a.warranties[0], b.warranties[0]];
+  return rank(x) - rank(y) || (x && y ? runningFirst(x, y) : 0);
 }

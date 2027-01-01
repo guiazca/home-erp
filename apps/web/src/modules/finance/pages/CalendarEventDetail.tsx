@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ApiError, api, type Me, type Transaction } from '../../../lib/api';
-import { SOURCE_LABELS, STATUS_LABELS, statusLabel, type CalendarEvent } from '../../../lib/calendar';
+import { SOURCE_LABELS, STATUS_LABELS, eventTitle, statusLabel, type CalendarEvent } from '../../../lib/calendar';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { Button, ErrorAlert, SelectField, TextField } from '../../../ui';
 import { DiscardCharge } from './DiscardCharge';
@@ -57,9 +57,9 @@ export function EventDetail({
   const money = (v: string | null) => (v && event.currency ? formatMoney(v, event.currency, locale) : t('event.unknown'));
 
   return (
-    <section className="card form-card" aria-label={t('event.detailLabel', { title: event.title })}>
+    <section className="card form-card" aria-label={t('event.detailLabel', { title: eventTitle(event) })}>
       <div className="spread">
-        <h2>{event.title}</h2>
+        <h2>{eventTitle(event)}</h2>
         <Button variant="secondary" onClick={onClose}>
           {t('event.close')}
         </Button>
@@ -122,7 +122,7 @@ export function EventDetail({
                 </Button>
               ) : (
                 <>
-                  <span>{t('event.removeConfirm', { title: event.title })}</span>
+                  <span>{t('event.removeConfirm', { title: eventTitle(event) })}</span>
                   <Button variant="secondary" onClick={() => remove.mutate()} busy={remove.isPending}>
                     {t('event.confirmRemove')}
                   </Button>
@@ -151,7 +151,7 @@ export function EventDetail({
                   <p className="small muted">{t('event.discardHint')}</p>
                   <DiscardCharge
                     chargeId={event.expectedChargeId}
-                    label={t('event.chargeLabel', { name: event.title, date: formatDate(event.date, locale) })}
+                    label={t('event.chargeLabel', { name: eventTitle(event), date: formatDate(event.date, locale) })}
                     onDone={onClose}
                   />
                 </>

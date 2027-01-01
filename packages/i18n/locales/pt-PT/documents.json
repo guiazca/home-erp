@@ -35,5 +35,6 @@
     "title": "Rejeitar este documento?",
     "body": "«{{name}}» sai da caixa sem criar despesa e não há como o recuperar neste ecrã.",
     "confirm": "Rejeitar documento"
-  }
+  },
+  "invoiceNotKept": "A despesa e os produtos de {{name}} ficaram guardados, mas a nota não. Pode anexá-la na página Garantias."
 }

@@ -177,6 +177,7 @@ describe('approval registers the durable products of the purchase (garantias)', 
       include: { warranties: true },
     });
     expect(products).toHaveLength(1);
+    expect(result.productIds).toEqual([products[0]?.id]);
     expect(products[0]?.transactionId).toBe(result.transactionId);
     expect(products[0]?.purchaseDate?.toISOString().slice(0, 10)).toBe('2026-12-01');
     expect(products[0]?.warranties).toHaveLength(1);

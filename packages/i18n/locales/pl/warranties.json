@@ -22,9 +22,9 @@
     "endHint": "Zostaw puste, jeśli gwarancja nie jest znana."
   },
   "kind": {
-    "LEGAL": "Ustawowa",
+    "LEGAL": "Ustawowa (rękojmia)",
     "MANUFACTURER": "Producenta",
-    "EXTENDED": "Rozszerzona"
+    "EXTENDED": "Przedłużona"
   },
   "status": {
     "ACTIVE": "Obowiązuje",
