@@ -16,7 +16,7 @@ O que fazer para passar de uma versão à seguinte, da 1.0.0 em diante. O que ca
 3. Trazer os ficheiros da versão nova. O Compose e os scripts mudam com as versões; trocar só as imagens não chega.
 
    ```bash
-   git fetch --tags && git checkout v2.1.0      # a versão a instalar
+   git fetch --tags && git checkout v2.2.0      # a versão a instalar
    ```
 
 4. Fazer os passos próprios da versão, indicados abaixo.
@@ -90,3 +90,9 @@ Inclui o que mudou na 1.2.0.
 - **Idioma:** cada pessoa escolhe o seu no perfil. Quem não escolher continua com o da instalação.
 - **Fotografias de notas:** o nginx da imagem `web` passa a aceitar anexos até 10 MB no Financeiro. Quem tem outro proxy à frente do Home ERP confirma que ele também os aceita.
 - **Quem usa a API:** uma recusa com `messageCode` deixa de trazer `detail`.
+
+## [2.2.0] — a partir da 2.1.0
+
+- Nenhum passo obrigatório além dos de sempre. A base de dados só ganha a tabela das tarefas e uma coluna nas sessões. **Por ensaiar:** a atualização de uma instalação 2.1.0 com dados reais e com as imagens publicadas.
+- **Tarefas da família:** vêm desligadas. O administrador ativa-as no ecrã inicial, em «Gerir módulos». Usá-las pela IA é opcional e pede uma chave e, no telemóvel, um endereço público ([como ligar](docs/operations/28-tarefas-da-familia-por-ia.md)).
+- **Ícones no telemóvel:** em O meu perfil → Instalar no telemóvel aparecem também as Garantias e, depois de ativadas, as Tarefas da família.

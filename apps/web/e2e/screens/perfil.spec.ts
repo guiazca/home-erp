@@ -78,14 +78,25 @@ test('uma falha ao carregar o perfil é dita, não mostra um ecrã vazio', async
   await expect(page.getByRole('heading', { name: 'Preferências pessoais' })).toHaveCount(0);
 });
 
-test('o formato de números e datas é o da instalação e a pessoa não o muda', async ({ page }) => {
+test('cada pessoa escolhe o seu idioma, e sem escolha fica o da instalação (ADR-0064)', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await goToScreen(page, 'O meu perfil');
-  const language = page.getByLabel('Formato de números e datas', { exact: true });
+  const language = page.getByLabel('Idioma', { exact: true });
   await expect(language).toHaveValue('');
   await expect(language.locator('option').first()).toHaveText('O da instalação (pt-PT)');
-  await expect(language).toBeDisabled();
-  await expect(page.getByText('O administrador da instalação decide o idioma para todos.', { exact: true })).toBeVisible();
+
+  const save = async (value: string, button: string) => {
+    await page.locator('select:has(option[value="pl"])').selectOption(value);
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/api/v1/profile') && r.request().method() === 'PATCH' && r.ok()),
+      page.getByRole('button', { name: button, exact: true }).click(),
+    ]);
+  };
+  await save('en', 'Guardar');
+  await expect(page.getByLabel('Language', { exact: true })).toHaveValue('en');
+  // Back to the installation's, which the next test reads.
+  await save('', 'Save');
+  await expect(page.getByLabel('Idioma', { exact: true })).toHaveValue('');
 });
 
 // Last in the file: it changes the password the other tests above log in with.

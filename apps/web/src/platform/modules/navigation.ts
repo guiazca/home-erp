@@ -1,4 +1,5 @@
 import modulesJson from '@home-erp/module-registry/modules.json';
+import { SCREEN_APPS } from './app-homes';
 
 /**
  * Registo dos módulos da navegação principal. Um módulo aparece no menu se a pessoa
@@ -45,7 +46,7 @@ export interface NavViewer {
   activeApps?: readonly string[];
   /**
    * Which part of the system the menu is for: an application key shows only that application,
-   * `null` only the platform. Absent: everything the person may see.
+   * the id of a screen that installs on its own only that screen, `null` only the platform. Absent: everything the person may see.
    */
   scope?: string | null;
 }
@@ -60,8 +61,18 @@ export const HOME_PATH = '/';
  * settings and any path the registry does not know).
  */
 export function appOfPath(pathname: string): string | null {
-  const entry = MODULES.find((m) => pathname === m.path || pathname.startsWith(`${m.path}/`));
-  return entry?.app ?? null;
+  return entryOfPath(pathname)?.app ?? null;
+}
+
+const entryOfPath = (pathname: string) => MODULES.find((m) => pathname === m.path || pathname.startsWith(`${m.path}/`));
+
+const isInScope = (entry: ModuleEntry, scope: string | null) =>
+  scope !== null && scope in SCREEN_APPS ? entry.id === scope : (entry.app ?? null) === scope;
+
+/** Whether a page belongs to an application, or to a single screen that installs on its own. */
+export function isPathInScope(pathname: string, scope: string): boolean {
+  const entry = entryOfPath(pathname);
+  return entry !== undefined && isInScope(entry, scope);
 }
 
 /** Whether an application is active, as far as the interface knows. Presentation only. */
@@ -81,7 +92,7 @@ export function visibleModules(viewer: NavViewer, modules: readonly ModuleEntry[
     if (m.instanceAdminOnly && !viewer.instanceAdmin) return false;
     if (m.access === 'write' && viewer.readOnly) return false;
     if (m.app !== undefined && !isAppActive(m.app, viewer.activeApps)) return false;
-    if (viewer.scope !== undefined && (m.app ?? null) !== viewer.scope) return false;
+    if (viewer.scope !== undefined && !isInScope(m, viewer.scope)) return false;
     if (!m.alwaysVisible && viewer.hiddenModules?.includes(m.id)) return false;
     return true;
   });

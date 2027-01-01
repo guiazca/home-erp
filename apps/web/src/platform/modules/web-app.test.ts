@@ -24,7 +24,12 @@ describe('what can be installed', () => {
       { module: null, href: '/app/home-erp/instalar' },
       { module: 'finance', href: '/app/financeiro/instalar' },
       { module: 'video-downloads', href: '/app/videos/instalar' },
+      { module: 'warranties', href: '/app/garantias/instalar' },
     ]);
+  });
+
+  it('offers a screen of an application only while that application is on', () => {
+    expect(installChoices(['video-downloads']).map((c) => c.module)).toEqual([null, 'video-downloads']);
   });
 });
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { moduleHtml, moduleManifest } from '../web-apps-plugin';
-import { APP_HOMES, FULL_APP_ROOT, moduleAppRoot } from './platform/modules/app-homes';
+import { APP_HOMES, INSTALLABLE_HOMES, FULL_APP_ROOT, moduleAppRoot } from './platform/modules/app-homes';
 import { MODULES } from './platform/modules/navigation';
 
 // What a phone reads to install the app: the manifest, its icons and the links in index.html.
@@ -74,11 +74,11 @@ describe('installable web app', () => {
 });
 
 describe('one installable app per module', () => {
-  const apps = Object.keys(APP_HOMES);
+  const apps = Object.keys(INSTALLABLE_HOMES);
   const manifests = apps.map((app) => moduleManifest(app) as unknown as Manifest);
 
   it('covers every module that has screens', () => {
-    expect([...new Set(MODULES.flatMap((m) => m.app ?? []))].sort()).toEqual([...apps].sort());
+    expect([...new Set(MODULES.flatMap((m) => m.app ?? []))].sort()).toEqual(Object.keys(APP_HOMES).sort());
   });
 
   it('never puts one installed app inside another: Android would not install the second', () => {

@@ -10,7 +10,7 @@ const WEB = join(import.meta.dirname, '..');
 const vite = await createServer({ root: WEB, server: { middlewareMode: true }, appType: 'custom', logLevel: 'warn' });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
-  const { APP_HOMES } = await vite.ssrLoadModule('/src/platform/modules/app-homes.ts');
+  const { INSTALLABLE_HOMES } = await vite.ssrLoadModule('/src/platform/modules/app-homes.ts');
   const { AppSymbol } = await vite.ssrLoadModule('/src/platform/pages/AppSymbol.tsx');
   const require = createRequire(import.meta.url);
   const { createElement } = require('react');
@@ -25,7 +25,7 @@ try {
     { file: 'icon-maskable-512', size: 512, symbol: 0.5, radius: 0 },
     { file: 'apple-touch-icon', size: 180, symbol: 0.58, radius: 0 },
   ];
-  for (const app of Object.keys(APP_HOMES)) {
+  for (const app of Object.keys(INSTALLABLE_HOMES)) {
     const folder = join(WEB, 'public/brand/apps', app);
     mkdirSync(folder, { recursive: true });
     const symbol = renderToStaticMarkup(createElement(AppSymbol, { app }));

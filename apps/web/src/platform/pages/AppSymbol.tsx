@@ -40,6 +40,13 @@ const SYMBOLS: Record<string, ReactNode> = {
       <circle cx="5.5" cy="18.5" r="1.25" />
     </>
   ),
+  // A shield with a tick.
+  warranties: (
+    <>
+      <path d="M12 3 5 5.5V11c0 4.5 2.9 8 7 10 4.1-2 7-5.5 7-10V5.5L12 3Z" />
+      <path d="m9 11.5 2.25 2.25L15.25 9.5" />
+    </>
+  ),
   // A game controller.
   'game-deals': (
     <>
