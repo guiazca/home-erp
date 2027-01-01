@@ -12,6 +12,7 @@ import utilities from '../../locales/pl/utilities.json';
 import backup from '../../locales/pl/backup.json';
 import oauth from '../../locales/pl/oauth.json';
 import benefits from '../../locales/pl/benefits.json';
+import warranties from '../../locales/pl/warranties.json';
 import contracts from '../../locales/pl/contracts.json';
 import documents from '../../locales/pl/documents.json';
 import login from '../../locales/pl/login.json';
@@ -27,6 +28,7 @@ import accounts from '../../locales/pl/accounts.json';
 import errors from '../../locales/pl/errors.json';
 import errorsCards from '../../locales/pl/errors-cards.json';
 import errorsContracts from '../../locales/pl/errors-contracts.json';
+import errorsWarranties from '../../locales/pl/errors-warranties.json';
 import errorsDocuments from '../../locales/pl/errors-documents.json';
 import errorsInvestments from '../../locales/pl/errors-investments.json';
 import errorsPeople from '../../locales/pl/errors-people.json';
@@ -114,6 +116,7 @@ export const catalog = {
   oauth,
   benefits,
   contracts,
+  warranties,
   shell,
   labels,
   errors: {
@@ -141,6 +144,7 @@ export const catalog = {
     ...errorsBills,
     ...errorsCards,
     ...errorsContracts,
+    ...errorsWarranties,
     ...errorsDocuments,
     ...errorsInvestments,
     ...errorsPeople,

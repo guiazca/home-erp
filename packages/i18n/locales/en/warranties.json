@@ -1,0 +1,68 @@
+{
+  "title": "Warranties",
+  "newProduct": "New product",
+  "loading": "Loading…",
+  "save": "Save",
+  "saving": "Saving…",
+  "search": "Search by name, brand or store",
+  "empty": "No products with a warranty yet.",
+  "emptyHint": "Add a product by hand or import an invoice.",
+  "noMatches": "No product matches the search.",
+  "asOf": "Status on {{date}}.",
+  "form": {
+    "title": "New product",
+    "name": "Product name",
+    "nameRequired": "Enter the product name.",
+    "brand": "Brand",
+    "store": "Store",
+    "purchaseDate": "Purchase date",
+    "kind": "Warranty type",
+    "endDate": "Warranty ends",
+    "endHint": "Leave empty if the warranty is not known.",
+    "editTitle": "Edit {{name}}"
+  },
+  "kind": {
+    "LEGAL": "Statutory",
+    "MANUFACTURER": "Manufacturer",
+    "EXTENDED": "Extended"
+  },
+  "status": {
+    "ACTIVE": "In force",
+    "ENDING": "Ending soon",
+    "ENDED": "Ended"
+  },
+  "table": {
+    "product": "Product",
+    "store": "Store",
+    "kind": "Type",
+    "ends": "Ends",
+    "status": "Status",
+    "invoice": "Invoice or receipt",
+    "actions": "Actions",
+    "download": "Download",
+    "noInvoice": "No invoice",
+    "attachInvoice": "Attach invoice",
+    "replaceInvoice": "Replace invoice",
+    "invoiceFileFor": "Invoice or receipt for {{name}}",
+    "remove": "Remove",
+    "noWarranty": "No warranty",
+    "fromExpense": "Expense: {{description}}",
+    "edit": "Edit",
+    "otherWarranties_one": "{{count}} more warranty",
+    "otherWarranties_other": "{{count}} more warranties"
+  },
+  "remove": {
+    "title": "Remove {{name}}?",
+    "body": "The product and its warranties leave the list. The linked expense is not changed.",
+    "confirm": "Remove"
+  },
+  "uploading": "Saving the invoice…",
+  "terms": {
+    "caption": "Warranties of {{name}}",
+    "start": "Warranty starts",
+    "add": "Add warranty",
+    "remove": "Remove warranty",
+    "removeTitle": "Remove the “{{kind}}” warranty that ends on {{date}}?",
+    "endRequired": "Enter when the warranty ends."
+  }
+}

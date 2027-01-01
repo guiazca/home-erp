@@ -18,11 +18,23 @@
     "similarTitle": "A movement with this amount already exists around this date:",
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "This is that movement",
-    "separate": "It is another expense"
+    "separate": "It is another expense",
+    "hasWarranties": "Does this purchase include products with a warranty?",
+    "productsTitle": "Products with a warranty",
+    "productsHint": "Only products with a warranty. Bread and other consumables are left out.",
+    "productName": "Product name",
+    "productEnd": "Warranty ends",
+    "productEndHint": "Leave empty to record the product only.",
+    "addProduct": "Add product",
+    "removeProduct": "Remove product",
+    "keepInvoice": "Keep the invoice in the system (optional)",
+    "invoiceFile": "Invoice or receipt file",
+    "keepInvoiceHint": "PDF, PNG or JPEG. It is linked to each product of this purchase; you can attach it later on the Warranties page."
   },
   "confirmReject": {
     "title": "Reject this document?",
     "body": "“{{name}}” leaves the inbox without creating an expense, and there is no way to recover it on this screen.",
     "confirm": "Reject document"
-  }
+  },
+  "invoiceNotKept": "The expense and products of {{name}} were saved, but the invoice was not. You can attach it on the Warranties page."
 }

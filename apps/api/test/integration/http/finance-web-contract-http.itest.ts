@@ -558,6 +558,31 @@ async function seed() {
   const doc = docs.items?.[0];
   if (doc) await get(`documents/inbox/${doc.id}/similar?accountId=${bank.id}`, 'documents/inbox/:id/similar');
 
+  // Warranties: one product from an approved document, one written by hand.
+  const pending = docs.items?.at(-1);
+  await post(
+    `documents/inbox/${pending?.id}/approve`,
+    {
+      accountId: bank.id,
+      categoryId: category.id,
+      currency: 'EUR',
+      separateMovement: true,
+      products: [{ name: 'Produto do documento', warranties: [] }],
+    },
+    'documents/inbox/:id/approve',
+  );
+  await post('warranties/products', {
+    name: 'Produto sintético',
+    brand: 'Marca fictícia',
+    model: 'M1',
+    storeName: 'Loja Fictícia',
+    purchaseDate: '2026-06-01',
+    deliveryDate: '2026-06-03',
+    notes: 'Nota sintética',
+    warranties: [{ kind: 'EXTENDED', startDate: '2026-06-01', endDate: '2030-06-01', notes: 'Apólice fictícia' }],
+  });
+  await get('warranties');
+
   // Investments.
   await t.prisma.institution
     .create({ data: { id: newId(), householdId: s.householdId, name: `Corretora ${newId().slice(-6)}`, country: 'PT' } })

@@ -1,0 +1,70 @@
+{
+  "title": "Gwarancje",
+  "newProduct": "Nowy produkt",
+  "loading": "Ładowanie…",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "search": "Szukaj po nazwie, marce lub sklepie",
+  "empty": "Nie ma jeszcze produktów z gwarancją.",
+  "emptyHint": "Dodaj produkt ręcznie albo zaimportuj fakturę.",
+  "noMatches": "Żaden produkt nie pasuje do wyszukiwania.",
+  "asOf": "Stan na {{date}}.",
+  "form": {
+    "title": "Nowy produkt",
+    "name": "Nazwa produktu",
+    "nameRequired": "Podaj nazwę produktu.",
+    "brand": "Marka",
+    "store": "Sklep",
+    "purchaseDate": "Data zakupu",
+    "kind": "Rodzaj gwarancji",
+    "endDate": "Koniec gwarancji",
+    "endHint": "Zostaw puste, jeśli gwarancja nie jest znana.",
+    "editTitle": "Edytuj {{name}}"
+  },
+  "kind": {
+    "LEGAL": "Ustawowa (rękojmia)",
+    "MANUFACTURER": "Producenta",
+    "EXTENDED": "Przedłużona"
+  },
+  "status": {
+    "ACTIVE": "Obowiązuje",
+    "ENDING": "Kończy się",
+    "ENDED": "Zakończona"
+  },
+  "table": {
+    "product": "Produkt",
+    "store": "Sklep",
+    "kind": "Rodzaj",
+    "ends": "Koniec",
+    "status": "Stan",
+    "invoice": "Faktura lub paragon",
+    "actions": "Działania",
+    "download": "Pobierz",
+    "noInvoice": "Brak faktury",
+    "attachInvoice": "Dołącz fakturę",
+    "replaceInvoice": "Zamień fakturę",
+    "invoiceFileFor": "Faktura lub paragon: {{name}}",
+    "remove": "Usuń",
+    "noWarranty": "Bez gwarancji",
+    "fromExpense": "Wydatek: {{description}}",
+    "edit": "Edytuj",
+    "otherWarranties_one": "jeszcze {{count}} gwarancja",
+    "otherWarranties_few": "jeszcze {{count}} gwarancje",
+    "otherWarranties_many": "jeszcze {{count}} gwarancji",
+    "otherWarranties_other": "jeszcze {{count}} gwarancji"
+  },
+  "remove": {
+    "title": "Usunąć {{name}}?",
+    "body": "Produkt i jego gwarancje znikną z listy. Powiązany wydatek się nie zmienia.",
+    "confirm": "Usuń"
+  },
+  "uploading": "Zapisywanie faktury…",
+  "terms": {
+    "caption": "Gwarancje produktu {{name}}",
+    "start": "Początek gwarancji",
+    "add": "Dodaj gwarancję",
+    "remove": "Usuń gwarancję",
+    "removeTitle": "Usunąć gwarancję „{{kind}}”, która kończy się {{date}}?",
+    "endRequired": "Podaj koniec gwarancji."
+  }
+}

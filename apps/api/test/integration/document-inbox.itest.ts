@@ -156,3 +156,46 @@ describe('a document whose purchase is already recorded (financial audit, FIN-00
     expect(await inbox.similar(r.S.householdId, r.S.itemId, { accountId: other.S.accountId })).toEqual([]);
   });
 });
+
+describe('approval registers the durable products of the purchase (garantias)', () => {
+  it('creates the products with the expense, dated from the document, and leaves the rest out', async () => {
+    const S = await setup('INBOX-PROD-OK');
+    const result = await inbox.approve(S.householdId, HUMAN(S.userId), S.itemId, {
+      accountId: S.accountId,
+      categoryId: S.expenseCategoryId,
+      currency: 'EUR',
+      products: [
+        {
+          name: 'Máquina de lavar',
+          brand: 'Marca',
+          warranties: [{ kind: 'LEGAL', startDate: '2026-12-01', endDate: '2029-12-01' }],
+        },
+      ],
+    });
+    const products = await prisma.warrantyProduct.findMany({
+      where: { householdId: S.householdId },
+      include: { warranties: true },
+    });
+    expect(products).toHaveLength(1);
+    expect(result.productIds).toEqual([products[0]?.id]);
+    expect(products[0]?.transactionId).toBe(result.transactionId);
+    expect(products[0]?.purchaseDate?.toISOString().slice(0, 10)).toBe('2026-12-01');
+    expect(products[0]?.warranties).toHaveLength(1);
+    expect(products[0]?.warranties[0]?.householdId).toBe(S.householdId);
+  });
+
+  it('a product with a warranty that ends before it starts refuses the whole approval', async () => {
+    const S = await setup('INBOX-PROD-BAD');
+    await expect(
+      inbox.approve(S.householdId, HUMAN(S.userId), S.itemId, {
+        accountId: S.accountId,
+        categoryId: S.expenseCategoryId,
+        currency: 'EUR',
+        products: [{ name: 'Torradeira', warranties: [{ kind: 'LEGAL', startDate: '2027-01-01', endDate: '2026-01-01' }] }],
+      }),
+    ).rejects.toMatchObject({ response: { messageCode: 'WARRANTY_END_BEFORE_START' } });
+    expect(await prisma.transaction.count({ where: { householdId: S.householdId } })).toBe(0);
+    expect(await prisma.warrantyProduct.count({ where: { householdId: S.householdId } })).toBe(0);
+    expect((await prisma.documentInboxItem.findUnique({ where: { id: S.itemId } }))?.status).toBe('PENDING');
+  });
+});

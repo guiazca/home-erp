@@ -30,10 +30,10 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
   const calls: FetchCall[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: { method?: string; body?: string }) => {
+    vi.fn((url: string, init?: { method?: string; body?: string | File }) => {
       const method = init?.method ?? 'GET';
       const path = url.replace('/api/v1', '');
-      const call: FetchCall = { method, path, body: init?.body ? JSON.parse(init.body) : undefined };
+      const call: FetchCall = { method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body };
       calls.push(call);
       // A route without a query string also answers the same path with one, such as a page of a list.
       const route = routes[`${method} ${path}`] ?? routes[`${method} ${path.split('?')[0]}`];

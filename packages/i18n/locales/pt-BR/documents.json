@@ -18,11 +18,23 @@
     "similarTitle": "Já existe um movimento com este valor por volta desta data:",
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "É este movimento",
-    "separate": "É outra despesa"
+    "separate": "É outra despesa",
+    "hasWarranties": "Esta compra tem produtos com garantia?",
+    "productsTitle": "Produtos com garantia",
+    "productsHint": "Só os produtos com garantia. Pão e outros bens de consumo não entram.",
+    "productName": "Nome do produto",
+    "productEnd": "Fim da garantia",
+    "productEndHint": "Deixe vazio se o produto serve só como registro.",
+    "addProduct": "Adicionar produto",
+    "removeProduct": "Remover produto",
+    "keepInvoice": "Salvar a nota no sistema (opcional)",
+    "invoiceFile": "Arquivo da nota ou recibo",
+    "keepInvoiceHint": "PDF, PNG ou JPEG. Fica ligado a cada produto desta compra; você pode anexar depois na página Garantias."
   },
   "confirmReject": {
     "title": "Rejeitar este documento?",
     "body": "«{{name}}» sai da caixa sem criar despesa e não há como o recuperar neste tela.",
     "confirm": "Rejeitar documento"
-  }
+  },
+  "invoiceNotKept": "A despesa e os produtos de {{name}} foram salvos, mas a nota não. Você pode anexá-la na página Garantias."
 }

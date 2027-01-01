@@ -18,11 +18,23 @@
     "similarTitle": "Operacja o tej kwocie już istnieje w pobliżu tej daty:",
     "similarLine": "{{date}} · {{description}} · {{amount}}",
     "link": "To jest ta operacja",
-    "separate": "To inny wydatek"
+    "separate": "To inny wydatek",
+    "hasWarranties": "Czy ten zakup zawiera produkty z gwarancją?",
+    "productsTitle": "Produkty z gwarancją",
+    "productsHint": "Tylko produkty z gwarancją. Pieczywo i inne artykuły codziennego użytku się nie liczą.",
+    "productName": "Nazwa produktu",
+    "productEnd": "Koniec gwarancji",
+    "productEndHint": "Zostaw puste, jeśli chcesz tylko zapisać produkt.",
+    "addProduct": "Dodaj produkt",
+    "removeProduct": "Usuń produkt",
+    "keepInvoice": "Zapisz fakturę w systemie (opcjonalnie)",
+    "invoiceFile": "Plik faktury lub paragonu",
+    "keepInvoiceHint": "PDF, PNG lub JPEG. Zostanie powiązany z każdym produktem tego zakupu; można dołączyć go później na stronie Gwarancje."
   },
   "confirmReject": {
     "title": "Odrzucić ten dokument?",
     "body": "„{{name}}” znika ze skrzynki bez utworzenia wydatku, a na tym ekranie nie da się go przywrócić.",
     "confirm": "Odrzuć dokument"
-  }
+  },
+  "invoiceNotKept": "Wydatek i produkty z dokumentu {{name}} zostały zapisane, ale faktura nie. Można ją dołączyć na stronie Gwarancje."
 }

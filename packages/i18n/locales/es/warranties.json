@@ -1,0 +1,68 @@
+{
+  "title": "Garantías",
+  "newProduct": "Nuevo producto",
+  "loading": "Cargando…",
+  "save": "Guardar",
+  "saving": "Guardando…",
+  "search": "Buscar por nombre, marca o tienda",
+  "empty": "Todavía no hay productos con garantía.",
+  "emptyHint": "Añada un producto a mano o importe una factura.",
+  "noMatches": "Ningún producto coincide con la búsqueda.",
+  "asOf": "Estado a {{date}}.",
+  "form": {
+    "title": "Nuevo producto",
+    "name": "Nombre del producto",
+    "nameRequired": "Indique el nombre del producto.",
+    "brand": "Marca",
+    "store": "Tienda",
+    "purchaseDate": "Fecha de compra",
+    "kind": "Tipo de garantía",
+    "endDate": "Fin de la garantía",
+    "endHint": "Déjelo vacío si no conoce la garantía.",
+    "editTitle": "Editar {{name}}"
+  },
+  "kind": {
+    "LEGAL": "Legal",
+    "MANUFACTURER": "Del fabricante",
+    "EXTENDED": "Extendida"
+  },
+  "status": {
+    "ACTIVE": "Vigente",
+    "ENDING": "Por terminar",
+    "ENDED": "Terminada"
+  },
+  "table": {
+    "product": "Producto",
+    "store": "Tienda",
+    "kind": "Tipo",
+    "ends": "Fin",
+    "status": "Estado",
+    "invoice": "Factura o recibo",
+    "actions": "Acciones",
+    "download": "Descargar",
+    "noInvoice": "Sin factura",
+    "attachInvoice": "Adjuntar factura",
+    "replaceInvoice": "Sustituir factura",
+    "invoiceFileFor": "Factura o recibo de {{name}}",
+    "remove": "Eliminar",
+    "noWarranty": "Sin garantía",
+    "fromExpense": "Gasto: {{description}}",
+    "edit": "Editar",
+    "otherWarranties_one": "{{count}} garantía más",
+    "otherWarranties_other": "{{count}} garantías más"
+  },
+  "remove": {
+    "title": "¿Eliminar {{name}}?",
+    "body": "El producto y sus garantías salen de la lista. El gasto vinculado no cambia.",
+    "confirm": "Eliminar"
+  },
+  "uploading": "Guardando la factura…",
+  "terms": {
+    "caption": "Garantías de {{name}}",
+    "start": "Inicio de la garantía",
+    "add": "Añadir garantía",
+    "remove": "Eliminar garantía",
+    "removeTitle": "¿Eliminar la garantía «{{kind}}» que termina el {{date}}?",
+    "endRequired": "Indique el fin de la garantía."
+  }
+}

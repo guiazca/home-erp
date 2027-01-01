@@ -1,0 +1,68 @@
+{
+  "title": "Garantias",
+  "newProduct": "Novo produto",
+  "loading": "Carregando…",
+  "save": "Salvar",
+  "saving": "Salvando…",
+  "search": "Pesquisar por nome, marca ou loja",
+  "empty": "Ainda não há produtos com garantia.",
+  "emptyHint": "Cadastre um produto à mão ou importe uma nota fiscal.",
+  "noMatches": "Nenhum produto corresponde à pesquisa.",
+  "asOf": "Situação em {{date}}.",
+  "form": {
+    "title": "Novo produto",
+    "name": "Nome do produto",
+    "nameRequired": "Informe o nome do produto.",
+    "brand": "Marca",
+    "store": "Loja",
+    "purchaseDate": "Data da compra",
+    "kind": "Tipo de garantia",
+    "endDate": "Fim da garantia",
+    "endHint": "Deixe vazio se o produto não tem garantia conhecida.",
+    "editTitle": "Editar {{name}}"
+  },
+  "kind": {
+    "LEGAL": "Legal",
+    "MANUFACTURER": "Do fabricante",
+    "EXTENDED": "Estendida"
+  },
+  "status": {
+    "ACTIVE": "Em vigor",
+    "ENDING": "Terminando",
+    "ENDED": "Encerrada"
+  },
+  "table": {
+    "product": "Produto",
+    "store": "Loja",
+    "kind": "Tipo",
+    "ends": "Fim",
+    "status": "Situação",
+    "invoice": "Nota ou recibo",
+    "actions": "Ações",
+    "download": "Baixar",
+    "noInvoice": "Sem nota",
+    "attachInvoice": "Anexar nota",
+    "replaceInvoice": "Substituir nota",
+    "invoiceFileFor": "Nota ou recibo de {{name}}",
+    "remove": "Remover",
+    "noWarranty": "Sem garantia",
+    "fromExpense": "Despesa: {{description}}",
+    "edit": "Editar",
+    "otherWarranties_one": "mais {{count}} garantia",
+    "otherWarranties_other": "mais {{count}} garantias"
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "body": "O produto e as suas garantias saem da lista. A despesa ligada não é alterada.",
+    "confirm": "Remover"
+  },
+  "uploading": "Salvando a nota…",
+  "terms": {
+    "caption": "Garantias de {{name}}",
+    "start": "Início da garantia",
+    "add": "Adicionar garantia",
+    "remove": "Remover garantia",
+    "removeTitle": "Remover a garantia “{{kind}}” que termina em {{date}}?",
+    "endRequired": "Informe o fim da garantia."
+  }
+}

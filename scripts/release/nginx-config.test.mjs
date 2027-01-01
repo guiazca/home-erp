@@ -163,3 +163,23 @@ test('deploy/nginx.conf serves the web app manifest with its type, uncached', ()
   assert.ok(block(pages).includes('try_files $uri /app/$1/index.html /index.html;'));
   assert.ok(lines.indexOf(own) < lines.indexOf(pages));
 });
+
+// The API accepts attachments up to MAX_ATTACHMENT_BYTES. A smaller limit here refuses them
+// first, with a page the app cannot explain: a phone photo of an invoice passes 2 MB.
+test('deploy/nginx.conf lets through the largest file the API accepts, and only on the file routes', () => {
+  const text = readFileSync(join(ROOT, 'deploy/nginx.conf'), 'utf8');
+  const source = readFileSync(join(ROOT, 'apps/api/src/platform/attachments/attachment-types.ts'), 'utf8');
+  const megabytes = Number(/MAX_ATTACHMENT_BYTES = (\d+) \* 1024 \* 1024/.exec(source)[1]);
+  const [, pattern, body] = /location ~ (\^\/api\S+) \{\n([\s\S]*?)\n  \}/.exec(text);
+  assert.ok(Number(/client_max_body_size (\d+)m;/.exec(body)[1]) > megabytes);
+  const route = new RegExp(pattern);
+  const id = '00000000-0000-4000-8000-000000000001';
+  for (const path of [`warranties/products/${id}/invoice`, `contracts/${id}/attachments`, `bills/${id}/attachments`]) {
+    assert.match(`/api/v1/finance/${path}`, route);
+  }
+  for (const path of ['auth/login', 'finance/transactions', 'finance/warranties/products']) assert.doesNotMatch(`/api/v1/${path}`, route);
+  // The same headers as the rest of the API: the connecting address is replaced, never passed on.
+  const general = /location \/api\/ \{\n([\s\S]*?)\n  \}/.exec(text)[1];
+  const headers = (block) => block.match(/proxy_set_header .*;/g).sort();
+  assert.deepEqual(headers(body), headers(general));
+});

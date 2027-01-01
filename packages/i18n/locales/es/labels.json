@@ -7,6 +7,7 @@
       "BILL": "Factura de servicio",
       "RECURRING": "Recurrente",
       "CONTRACT": "Contrato",
+      "WARRANTY": "Garantía",
       "BENEFIT_TOPUP": "Recarga prevista",
       "MANUAL": "Evento manual"
     },
@@ -25,7 +26,8 @@
       "OVERDUE": "Con retraso"
     },
     "manualDone": "Hecho",
-    "statusUnknown": "Estado desconocido"
+    "statusUnknown": "Estado desconocido",
+    "warrantyEnd": "Fin de la garantía — {{name}}"
   },
   "contracts": {
     "audit": {

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Me } from '../../../lib/api';
 import {
   SOURCE_LABELS,
+  eventTitle,
   STATUS_LABELS,
   addIsoDays,
   monthGrid,
@@ -231,12 +232,12 @@ export function CalendarPage({ me }: { me: Me }) {
                                       className={`calendar__event calendar__event--${e.status.toLowerCase()}`}
                                       onClick={() => openEvent(e)}
                                       aria-label={t('event.aria', {
-                                        title: e.title,
+                                        title: eventTitle(e),
                                         date: formatDate(e.date, locale),
                                         status: statusLabel(e),
                                       })}
                                     >
-                                      {e.title}
+                                      {eventTitle(e)}
                                       <span className="calendar__event-status">{statusLabel(e)}</span>
                                     </button>
                                   </li>
@@ -273,7 +274,7 @@ export function CalendarPage({ me }: { me: Me }) {
                 cell: (e) => (
                   <>
                     <button type="button" className="link-button" onClick={() => openEvent(e)}>
-                      {e.title}
+                      {eventTitle(e)}
                     </button>
                     <div className="small muted">
                       {formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}
