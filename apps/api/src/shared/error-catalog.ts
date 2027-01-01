@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -10,10 +10,9 @@ import { join } from 'node:path';
  * the database once read, and again whenever the owner changes it. A text built after
  * a change uses the new language; a text already stored elsewhere does not change.
  *
- * Catalogs come from two places, in this order:
- * - `dist/catalog/errors.json`: pt-PT merged at build time by scripts/copy-catalog.mjs.
- *   It is what the production image ships (it does not contain packages/i18n).
- * - packages/i18n/locales/<locale>: when running from src (dev and tests).
+ * The catalogs are the same files the web reads: packages/i18n/locales/<locale>/errors*.json.
+ * The production image ships that folder too (deploy/Dockerfile.api), so there is no copy
+ * step and no second copy of the texts.
  */
 export const DEFAULT_LOCALE = 'pt-PT';
 
@@ -23,25 +22,33 @@ export interface LocaleRegistry {
   catalogOf(locale: string): Record<string, string>;
 }
 
-const MERGED = join(__dirname, '..', 'catalog', 'errors.json');
+// From src and from dist alike: both sit four levels below the repository root.
 const LOCALES_DIR = join(__dirname, '..', '..', '..', '..', 'packages', 'i18n', 'locales');
 
-function loadFileCatalog(locale: string): Record<string, string> {
-  if (locale === DEFAULT_LOCALE && existsSync(MERGED)) {
-    return JSON.parse(readFileSync(MERGED, 'utf8')) as Record<string, string>;
-  }
-  const dir = join(LOCALES_DIR, locale);
+/**
+ * Reads the errors files of one locale. A code defined twice, in any two files, is an error:
+ * the last one would win silently otherwise.
+ */
+export function loadErrorsCatalog(dir: string): Record<string, string> {
   const catalog: Record<string, string> = {};
-  for (const name of readdirSync(dir)) {
+  for (const name of readdirSync(dir).sort()) {
     if (!/^errors.*\.json$/.test(name)) continue;
-    Object.assign(catalog, JSON.parse(readFileSync(join(dir, name), 'utf8')));
+    const part = JSON.parse(readFileSync(join(dir, name), 'utf8')) as Record<string, string>;
+    for (const code of Object.keys(part)) {
+      if (code in catalog) throw new Error(`duplicate messageCode in the catalog: ${code} (${name})`);
+    }
+    Object.assign(catalog, part);
   }
   return catalog;
 }
 
+function loadFileCatalog(locale: string): Record<string, string> {
+  return loadErrorsCatalog(join(LOCALES_DIR, locale));
+}
+
 /**
  * Only pt-PT has a complete catalog today. A second language is added here, to the
- * build (scripts/copy-catalog.mjs) and to the web catalog, together.
+ * web catalog, together: the folder is shared, so adding a locale there is enough for both.
  */
 function fileRegistry(): LocaleRegistry {
   const loaded = new Map<string, Record<string, string>>();
