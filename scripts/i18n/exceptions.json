@@ -169,43 +169,43 @@
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 39,
+    "line": 43,
     "text": "Não há nenhuma conta ativa com acesso a um household com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 43,
+    "line": 47,
     "text": "Só um papel com escrita pode receber credencial de submissão (--inbox).",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 72,
+    "line": 80,
     "text": "Credencial só de leitura",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 72,
+    "line": 80,
     "text": " com submissão à pilha de documentos",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 85,
+    "line": 93,
     "text": "Não há nenhuma conta com esse email.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 99,
+    "line": 107,
     "text": "A conta não tem nenhum household associado.",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 143,
+    "line": 152,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
@@ -445,13 +445,13 @@
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 102,
+    "line": 110,
     "text": "Há uma credencial sem household associado; nada foi revogado.",
     "reason": "Mensagem do comando de operador (saída de terminal), como as restantes deste ficheiro, fora do catálogo de erros da API."
   },
   {
     "file": "apps/api/src/platform/cli/api-token.ts",
-    "line": 46,
+    "line": 50,
     "text": "Só um papel com escrita pode receber credencial de escrita de preços (--price-write).",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
@@ -472,5 +472,23 @@
     "line": 118,
     "text": "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot ",
     "reason": "Nomes de entidades HTML (U+00A0 a U+00FF): «para» é o sinal de parágrafo, não é texto para o utilizador."
+  },
+  {
+    "file": "apps/api/src/platform/cli/api-token.ts",
+    "line": 35,
+    "text": "Uma credencial de tarefas (--tasks) só abre as tarefas: não se junta a --inbox nem a --price-write.",
+    "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/platform/cli/api-token.ts",
+    "line": 53,
+    "text": "Só um papel com escrita pode receber credencial de tarefas (--tasks).",
+    "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/platform/cli/api-token.ts",
+    "line": 80,
+    "text": "Credencial só das tarefas da família",
+    "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   }
 ]
