@@ -28,9 +28,9 @@ test('o utilizador regista um produto com garantia, vê-o na tabela e remove-o',
   await expect(page.getByText('Ainda não há produtos com garantia.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Novo produto', exact: true }).click();
-  await page.getByLabel('Nome do produto').fill('Produto sintético');
-  await page.getByLabel('Marca').fill('Marca fictícia');
-  await page.getByLabel('Fim da garantia').fill('2029-06-30');
+  await page.getByLabel('Nome do produto', { exact: true }).fill('Produto sintético');
+  await page.getByLabel('Marca', { exact: true }).fill('Marca fictícia');
+  await page.getByLabel('Fim da garantia', { exact: true }).fill('2029-06-30');
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/v1/finance/warranties/products') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),

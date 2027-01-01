@@ -6,6 +6,12 @@ import { Button, DateField, ErrorAlert, SelectField, TextField } from '../../../
 
 const KINDS: WarrantyKind[] = ['LEGAL', 'MANUFACTURER', 'EXTENDED'];
 
+/** Hoje no calendário local: a garantia começa na data de compra, ou hoje se ela não for indicada. */
+const todayIso = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
 /**
  * Produto novo à mão. Pede a garantia só se houver fim; um produto sem garantia conhecida
  * (pão, por exemplo) também se pode registar, mas o formulário não o sugere.
@@ -36,7 +42,7 @@ export function WarrantyForm({ onSaved, onCancel }: { onSaved: (product: Warrant
         brand: brand.trim() || null,
         storeName: storeName.trim() || null,
         purchaseDate: purchaseDate || null,
-        warranties: endDate ? [{ kind, startDate: purchaseDate || endDate, endDate }] : [],
+        warranties: endDate ? [{ kind, startDate: purchaseDate || todayIso(), endDate }] : [],
       });
       onSaved(product);
     } catch (caught) {
