@@ -11,21 +11,22 @@ function render(exception: unknown) {
   return json.mock.calls[0]![0] as Record<string, unknown>;
 }
 
-describe('a coded refusal takes its detail from the catalog (ADR-0036, opção B)', () => {
-  it('fills detail from the errors catalog, with the code alongside', () => {
+describe('a coded refusal carries its code and values, never a translated text (ADR-0064)', () => {
+  it('sends the code alongside, and no detail text', () => {
     const problem = render(new BadRequestException({ messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' }));
     expect(problem).toMatchObject({
       status: 400,
       messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED',
-      detail: 'O saldo inicial só se altera enquanto a conta não tem movimentos.',
     });
+    expect(problem).not.toHaveProperty('detail');
   });
 
-  it('interpolates the catalog placeholders from messageParams', () => {
+  it('sends the placeholder values from messageParams, for the client to fill', () => {
     const problem = render(new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: 12 } }));
     expect(problem).toMatchObject({
       messageCode: 'AUTH_PASSWORD_TOO_SHORT',
-      detail: 'A palavra-passe tem de ter pelo menos 12 caracteres.',
+      messageParams: { min: 12 },
     });
+    expect(problem).not.toHaveProperty('detail');
   });
 });

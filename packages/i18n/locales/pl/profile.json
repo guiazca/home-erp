@@ -10,9 +10,9 @@
     "readOnlyHint": "Przy dostępie tylko do odczytu wyświetlaną nazwę zmienia osoba zarządzająca domem."
   },
   "language": {
-    "label": "Format liczb i dat",
-    "hint": "Administrator instalacji decyduje o języku dla wszystkich.",
-    "installation": "Ustawienie instalacji ({{locale}})"
+    "label": "Język",
+    "hint": "Jeśli nie wybierzesz, używany jest język instalacji.",
+    "installation": "Język instalacji ({{locale}})"
   },
   "country": {
     "label": "Kraj"

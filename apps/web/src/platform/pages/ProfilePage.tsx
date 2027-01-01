@@ -8,6 +8,8 @@ import { AvatarSection } from './AvatarSection';
 import { InstallAppSection, type InstallChoice } from './InstallAppSection';
 import { SessionsSection } from './SessionsSection';
 import { queryKeys } from '../../lib/query-keys';
+import { installationLocale, supportedLanguages } from '../../lib/installation';
+import i18next from '../../i18n';
 
 interface Profile {
   user: { email: string; displayName: string };
@@ -81,6 +83,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
     currency: p.currency ?? '',
     timezone: p.timezone ?? '',
     startPage: p.startPage ?? '',
+    language: p.language ?? '',
   };
   const [f, setF] = useState(initial);
   // Last values the server accepted: the form is dirty while it differs from them.
@@ -96,6 +99,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
           currency: values.currency || null,
           timezone: values.timezone || null,
           startPage: values.startPage || null,
+          language: values.language || null,
         },
       }),
     onSuccess: (_data, values) => {
@@ -132,9 +136,19 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             disabled={me.readOnly}
             hint={me.readOnly ? t('displayName.readOnlyHint') : undefined}
           />
-          {/* The administrator decides it (ADR-0048). It is not sent: an old choice the API no longer accepts would block saving. */}
-          <SelectField label={t('language.label')} value="" onChange={() => undefined} hint={t('language.hint')} disabled>
-            <option value="">{t('language.installation', { locale: me.household.locale })}</option>
+          <SelectField
+            label={t('language.label')}
+            value={f.language}
+            onChange={set('language')}
+            hint={t('language.hint')}
+            disabled={me.readOnly}
+          >
+            <option value="">{t('language.installation', { locale: installationLocale() })}</option>
+            {supportedLanguages().map((code) => (
+              <option key={code} value={code}>
+                {i18next.t(`languageName.${code}`, { ns: 'common' })}
+              </option>
+            ))}
           </SelectField>
           <TextField
             label={t('country.label')}

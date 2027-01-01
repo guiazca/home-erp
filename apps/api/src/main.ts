@@ -4,6 +4,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { validationExceptionFactory } from './platform/http/validation-errors';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './platform/http/problem-details.filter';
@@ -11,7 +12,7 @@ import { sameOriginGuard } from './platform/http/same-origin.middleware';
 import { rejectNulBytes } from './platform/http/nul-byte.middleware';
 import { rejectExcessiveNesting } from './platform/http/json-depth.middleware';
 import { loadConfig } from './platform/config/env';
-import { setActiveLocale } from './shared/error-catalog';
+import { setActiveLocale, withRequestScope } from './shared/error-catalog';
 import { loadBuildInfo } from './platform/system/build-info';
 import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './platform/attachments/attachment-types';
 
@@ -42,6 +43,8 @@ async function bootstrap(): Promise<void> {
   app.use(sameOriginGuard(config.corsOrigins));
   app.use(rejectNulBytes);
   app.use(rejectExcessiveNesting);
+  // Each request gets its own language scope (ADR-0064): the guard sets the person's language in it.
+  app.use((_req: Request, _res: Response, next: NextFunction) => withRequestScope(next));
 
   // CORS restrito às origens declaradas. Credenciais necessárias para o cookie
   // de sessão.

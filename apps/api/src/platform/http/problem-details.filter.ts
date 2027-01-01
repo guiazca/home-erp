@@ -45,6 +45,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const correlationId = (request as Request & { correlationId?: string }).correlationId;
 
     const problem = this.toProblem(exception, request, correlationId);
+    // A coded error travels as its code and values only: the client renders the text from its own
+    // catalog in the person's language (ADR-0036, ADR-0064). No translated `detail` goes out with it.
+    if (problem.messageCode) delete problem.detail;
 
     if (problem.status >= 500) {
       // Detalhe completo apenas no servidor, sem o texto dos erros do Prisma.

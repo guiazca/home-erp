@@ -10,6 +10,7 @@ export const ME: Me = {
   user: { id: 'u1', email: 'teste@exemplo.local', displayName: 'Teste' },
   household: { id: 'h1', name: 'Casa Teste', baseCurrency: 'EUR', timezone: 'Europe/Lisbon', locale: 'pt-PT' },
   role: 'OWNER',
+  language: 'pt-PT',
 };
 
 export interface FetchCall {

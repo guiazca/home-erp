@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { canWrite } from './access-roles';
 import { AuthService, type AuthenticatedContext } from './auth.service';
+import { setRequestLocale } from '../../shared/error-catalog';
 
 export const SESSION_COOKIE = 'home_erp_session';
 export const IS_PUBLIC_KEY = 'isPublic';
@@ -80,6 +81,7 @@ export class SessionGuard implements CanActivate {
 
     // A read-only API credential (ADR-0034) never travels as a cookie and never writes.
     // Fail-closed: a credential decides by its own rules and never falls through to the role check.
+    if (auth.language) setRequestLocale(auth.language);
     if (auth.apiReadOnly) {
       if (credential.source !== 'bearer') throw new UnauthorizedException({ messageCode: 'AUTH_SESSION_EXPIRED' });
       if (SAFE_METHODS.has(request.method)) {

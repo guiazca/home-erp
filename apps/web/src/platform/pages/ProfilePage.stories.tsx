@@ -12,6 +12,7 @@ const ME: Me = {
   user: { id: 'u-exemplo', email: 'perfil.exemplo@exemplo.local', displayName: 'Pessoa de exemplo' },
   household: { id: 'h-exemplo', name: 'Casa de exemplo', baseCurrency: 'EUR', timezone: 'Europe/Lisbon', locale: 'pt-PT' },
   role: 'OWNER',
+  language: 'pt-PT',
 };
 
 const MENU: MenuChoice[] = [

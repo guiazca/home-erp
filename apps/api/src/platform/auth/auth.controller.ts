@@ -145,6 +145,8 @@ export class AuthController {
     return {
       user,
       household: { ...household, locale: activeLocale() },
+      // The language this person sees: their own choice, or the installation's (ADR-0064).
+      language: activeLocale(),
       role: auth.role,
       readOnly: !canWrite(auth.role),
       preferences,

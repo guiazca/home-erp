@@ -11,6 +11,7 @@ import { APP_HOMES, HOME_PATH, appOfPath, isAppActive, menuChoices, startPathFor
 import { installChoices, onlyModule, webAppRoot } from './platform/modules/web-app';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { accountThemeToApply, applyTheme, installedThemes, storeTheme } from './theme/theme';
+import { applyPersonLanguage } from './lib/installation';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './platform/pages/FamilyPage';
 import { CalendarPage } from './modules/finance/pages/CalendarPage';
@@ -260,6 +261,10 @@ export function App() {
       applyTheme(theme);
     }
   }, [me]);
+  // The language of the person who is signed in (ADR-0064); without one, the installation's.
+  useEffect(() => {
+    applyPersonLanguage(me?.language ?? null);
+  }, [me?.language]);
   // Preferred start page: applied once, only when the app is opened at the root, so
   // the Dashboard link and deep links keep working. Unknown pages fall back to it.
   const location = useLocation();

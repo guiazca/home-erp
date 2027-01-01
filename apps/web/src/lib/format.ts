@@ -1,7 +1,7 @@
 import i18next from '../i18n';
 import { catalogRecord } from './catalog-record';
 import { minorUnits } from './amount';
-import { installationLocale } from './installation';
+import { currentLocale } from './installation';
 
 /**
  * Formatação.
@@ -49,7 +49,7 @@ export function shiftDecimal(decimal: string, places: number): string {
   return `${sign}${integer}${decimals ? `.${decimals}` : ''}`;
 }
 
-export function formatMoney(amount: string, currency: string, locale = installationLocale()): string {
+export function formatMoney(amount: string, currency: string, locale = currentLocale()): string {
   const digits = minorUnits(currency);
   // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped ("9030,51 €"),
   // which read differently from "11 900,00 €" on the same screen.
@@ -63,7 +63,7 @@ export function formatMoney(amount: string, currency: string, locale = installat
   return normalizeSpaces(formatExactDecimal(formatter, amount));
 }
 
-export function formatDate(iso: string, locale = installationLocale()): string {
+export function formatDate(iso: string, locale = currentLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, {
@@ -76,7 +76,7 @@ export function formatDate(iso: string, locale = installationLocale()): string {
 }
 
 /** A month (YYYY-MM) as its name and year; text that is not one is returned as it came. */
-export function formatMonth(month: string, locale = installationLocale()): string {
+export function formatMonth(month: string, locale = currentLocale()): string {
   const [year, number] = month.split('-').map(Number);
   if (!year || !number) return month;
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
@@ -85,7 +85,7 @@ export function formatMonth(month: string, locale = installationLocale()): strin
 }
 
 /** An instant (ISO timestamp) as local date and time. */
-export function formatDateTime(iso: string, locale = installationLocale()): string {
+export function formatDateTime(iso: string, locale = currentLocale()): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 }
 
@@ -93,7 +93,7 @@ export function formatDateTime(iso: string, locale = installationLocale()): stri
  * The time of an instant (ISO timestamp) in the household's time zone, not the device's: the
  * expiry of a link must read the same to whoever is reading it. Without a usable zone, the device's.
  */
-export function formatTime(iso: string, locale = installationLocale()): string {
+export function formatTime(iso: string, locale = currentLocale()): string {
   const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
   try {
     return new Intl.DateTimeFormat(locale, { ...options, timeZone: householdTimeZone }).format(new Date(iso));
@@ -102,7 +102,7 @@ export function formatTime(iso: string, locale = installationLocale()): string {
   }
 }
 
-export function formatDateShort(iso: string, locale = installationLocale()): string {
+export function formatDateShort(iso: string, locale = currentLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(
@@ -115,20 +115,20 @@ export function formatDateShort(iso: string, locale = installationLocale()): str
  * decimal separator of that locale. Text in, text out: nothing becomes `number`.
  * Text that is not a plain decimal is returned as it came.
  */
-export function formatDecimal(decimal: string, locale = installationLocale(), options: Intl.NumberFormatOptions = {}): string {
+export function formatDecimal(decimal: string, locale = currentLocale(), options: Intl.NumberFormatOptions = {}): string {
   const text = decimal.trim();
   if (!DECIMAL_TEXT.test(text)) return decimal;
   return normalizeSpaces(formatExactDecimal(new Intl.NumberFormat(locale, options), text));
 }
 
 /** A quantity (consumption, units) with up to three decimals; never rounded beyond them. */
-export function formatQuantity(value: string, locale = installationLocale()): string {
+export function formatQuantity(value: string, locale = currentLocale()): string {
   // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped (see formatMoney).
   return formatDecimal(value, locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 }
 
 /** A percentage the API sends as a decimal string («110.00» means 110 %), in the reader's locale. */
-export function formatPercent(percent: string, locale = installationLocale()): string {
+export function formatPercent(percent: string, locale = currentLocale()): string {
   const text = percent.trim();
   if (!DECIMAL_TEXT.test(text)) return percent;
   // The percent style multiplies by 100, so the fraction is the percentage moved two places left.
