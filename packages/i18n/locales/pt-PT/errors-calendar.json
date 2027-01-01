@@ -35,5 +35,6 @@
   "CALENDAR_BENEFIT_TOPUP_TITLE": "Carregamento previsto — {{card}}",
   "CALENDAR_BENEFIT_TOPUP_RECEIVED": "Recebido neste mês: {{amount}}.",
   "CALENDAR_EVENT_HAS_OVERRIDES": "Este evento já tem ocorrências alteradas. Para mudar o calendário, termine-o numa data e crie outro.",
-  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série."
+  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.",
+  "CALENDAR_WARRANTY_END_TITLE": "Fim da garantia — {{name}}"
 }

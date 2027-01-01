@@ -35,5 +35,6 @@
   "CALENDAR_BENEFIT_TOPUP_TITLE": "Planowane doładowanie — {{card}}",
   "CALENDAR_BENEFIT_TOPUP_RECEIVED": "Otrzymano w tym miesiącu: {{amount}}.",
   "CALENDAR_EVENT_HAS_OVERRIDES": "To wydarzenie ma już zmienione wystąpienia. Aby zmienić kalendarz, zakończ je w jakiejś dacie i utwórz kolejne.",
-  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "To wydarzenie ma opłacone wystąpienia i nie może zostać usunięte. Możesz zakończyć serię."
+  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "To wydarzenie ma opłacone wystąpienia i nie może zostać usunięte. Możesz zakończyć serię.",
+  "CALENDAR_WARRANTY_END_TITLE": "Koniec gwarancji — {{name}}"
 }

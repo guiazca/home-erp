@@ -35,5 +35,6 @@
   "CALENDAR_BENEFIT_TOPUP_TITLE": "Planned top-up — {{card}}",
   "CALENDAR_BENEFIT_TOPUP_RECEIVED": "Received this month: {{amount}}.",
   "CALENDAR_EVENT_HAS_OVERRIDES": "This event already has changed occurrences. To change the calendar, end it on a date and create another.",
-  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "This event has paid occurrences and cannot be removed. You can end the series."
+  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "This event has paid occurrences and cannot be removed. You can end the series.",
+  "CALENDAR_WARRANTY_END_TITLE": "Warranty ends — {{name}}"
 }

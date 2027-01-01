@@ -92,6 +92,7 @@ export class CalendarService {
         this.bills(window),
         this.recurring(window),
         this.contracts(window),
+        this.warranties(window),
         this.benefitTopUps(window),
         this.manual(window),
       ])
@@ -457,6 +458,32 @@ export class CalendarService {
           : [];
       return [...dated, ...noticeEvents];
     });
+  }
+
+  /**
+   * Warranty end dates of the household's products (ADR-0065). Informative only: no amount,
+   * never in the total to pay. Derived on every read, so editing a warranty moves its event.
+   */
+  private async warranties({ householdId, from, to }: Window): Promise<CalendarEvent[]> {
+    const rows = await this.prisma.warranty.findMany({
+      where: { householdId, endDate: { gte: from, lte: to } },
+      include: { product: { select: { name: true } } },
+    });
+    return rows.map((w): CalendarEvent => ({
+      id: `warranty:${w.id}:end`,
+      source: 'WARRANTY',
+      status: 'INFO',
+      direction: 'NONE',
+      date: formatIso(w.endDate),
+      title: textOrCode('CALENDAR_WARRANTY_END_TITLE', { name: w.product.name }),
+      detail: null,
+      amount: null,
+      outstanding: null,
+      currency: null,
+      countsInTotal: false,
+      personId: null,
+      link: '/garantias',
+    }));
   }
 
   /** Planned benefit card top-ups, only where the user said which day and how much. */

@@ -9,6 +9,7 @@ import utilities from '../locales/pt-PT/utilities.json';
 import backup from '../locales/pt-PT/backup.json';
 import oauth from '../locales/pt-PT/oauth.json';
 import benefits from '../locales/pt-PT/benefits.json';
+import warranties from '../locales/pt-PT/warranties.json';
 import contracts from '../locales/pt-PT/contracts.json';
 import documents from '../locales/pt-PT/documents.json';
 import login from '../locales/pt-PT/login.json';
@@ -24,6 +25,7 @@ import accounts from '../locales/pt-PT/accounts.json';
 import errors from '../locales/pt-PT/errors.json';
 import errorsCards from '../locales/pt-PT/errors-cards.json';
 import errorsContracts from '../locales/pt-PT/errors-contracts.json';
+import errorsWarranties from '../locales/pt-PT/errors-warranties.json';
 import errorsDocuments from '../locales/pt-PT/errors-documents.json';
 import errorsInvestments from '../locales/pt-PT/errors-investments.json';
 import errorsPeople from '../locales/pt-PT/errors-people.json';
@@ -125,6 +127,7 @@ export const resources = {
     oauth,
     benefits,
     contracts,
+    warranties,
     shell,
     labels,
     errors: {
@@ -152,6 +155,7 @@ export const resources = {
       ...errorsBills,
       ...errorsCards,
       ...errorsContracts,
+      ...errorsWarranties,
       ...errorsDocuments,
       ...errorsInvestments,
       ...errorsPeople,
