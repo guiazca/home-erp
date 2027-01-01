@@ -5,7 +5,13 @@ import { API_BASE, api, type Me } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { queryKeys } from '../../../lib/query-keys';
 import { canWrite } from '../../../lib/permissions';
-import { matchesSearch, nearestWarranty, type WarrantyList, type WarrantyProductView } from '../../../lib/warranties';
+import {
+  matchesSearch,
+  nearestWarranty,
+  uploadWarrantyInvoice,
+  type WarrantyList,
+  type WarrantyProductView,
+} from '../../../lib/warranties';
 import { Button, ConfirmDialog, ErrorAlert, TextField } from '../../../ui';
 import { WarrantyForm } from './WarrantyForm';
 
@@ -40,17 +46,12 @@ export function WarrantiesPage({ me }: { me: Me }) {
     event.target.value = '';
     if (!file) return;
     setError(null);
-    const response = await fetch(`${API_BASE}/finance/warranties/products/${product.id}/invoice`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) },
-      body: file,
-    });
-    if (!response.ok) {
-      setError(await response.json().catch(() => ({ status: response.status })));
-      return;
+    try {
+      await uploadWarrantyInvoice(product.id, file);
+      await refresh();
+    } catch (caught) {
+      setError(caught);
     }
-    await refresh();
   }
 
   if (list.isLoading) return <div className="empty">{t('loading')}</div>;

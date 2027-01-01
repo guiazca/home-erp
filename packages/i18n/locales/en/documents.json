@@ -26,7 +26,10 @@
     "productEnd": "Warranty ends",
     "productEndHint": "Leave empty to record the product only.",
     "addProduct": "Add product",
-    "removeProduct": "Remove product"
+    "removeProduct": "Remove product",
+    "keepInvoice": "Keep the invoice in the system (optional)",
+    "invoiceFile": "Invoice or receipt file",
+    "keepInvoiceHint": "PDF, PNG or JPEG. It is linked to each product of this purchase; you can attach it later on the Warranties page."
   },
   "confirmReject": {
     "title": "Reject this document?",

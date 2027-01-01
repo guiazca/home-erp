@@ -26,7 +26,10 @@
     "productEnd": "Fin de la garantía",
     "productEndHint": "Déjelo vacío si solo quiere registrar el producto.",
     "addProduct": "Añadir producto",
-    "removeProduct": "Quitar producto"
+    "removeProduct": "Quitar producto",
+    "keepInvoice": "Guardar la factura en el sistema (opcional)",
+    "invoiceFile": "Archivo de la factura o recibo",
+    "keepInvoiceHint": "PDF, PNG o JPEG. Queda vinculada a cada producto de esta compra; puede adjuntarla luego en la página Garantías."
   },
   "confirmReject": {
     "title": "¿Rechazar este documento?",

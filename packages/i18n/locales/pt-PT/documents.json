@@ -26,7 +26,10 @@
     "productEnd": "Fim da garantia",
     "productEndHint": "Deixe vazio se o produto só interessa como registo.",
     "addProduct": "Adicionar produto",
-    "removeProduct": "Remover produto"
+    "removeProduct": "Remover produto",
+    "keepInvoice": "Guardar a nota no sistema (opcional)",
+    "invoiceFile": "Ficheiro da nota ou recibo",
+    "keepInvoiceHint": "PDF, PNG ou JPEG. Fica ligado a cada produto desta compra; pode anexar mais tarde na página Garantias."
   },
   "confirmReject": {
     "title": "Rejeitar este documento?",

@@ -26,7 +26,10 @@
     "productEnd": "Koniec gwarancji",
     "productEndHint": "Zostaw puste, jeśli chcesz tylko zapisać produkt.",
     "addProduct": "Dodaj produkt",
-    "removeProduct": "Usuń produkt"
+    "removeProduct": "Usuń produkt",
+    "keepInvoice": "Zapisz fakturę w systemie (opcjonalnie)",
+    "invoiceFile": "Plik faktury lub paragonu",
+    "keepInvoiceHint": "PDF, PNG lub JPEG. Zostanie powiązany z każdym produktem tego zakupu; można dołączyć go później na stronie Gwarancje."
   },
   "confirmReject": {
     "title": "Odrzucić ten dokument?",
