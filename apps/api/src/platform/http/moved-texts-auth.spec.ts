@@ -102,7 +102,7 @@ describe('entry and recovery refusals answer over HTTP as before', () => {
       'AUTH_RECOVERY_ACCOUNT_SHARED',
       'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',
     ],
-  ])('%s: same status and detail, with its messageCode', (_name, make, status, messageCode, original) => {
+  ])('%s: same status with its messageCode, and no detail text', (_name, make, status, messageCode, _original) => {
     const problem = render(make());
     expect(problem).toMatchObject({ status, messageCode });
     expect(problem).not.toHaveProperty('detail');

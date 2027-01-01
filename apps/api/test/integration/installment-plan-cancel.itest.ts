@@ -97,8 +97,9 @@ describe('void a whole installment purchase', () => {
       })
       .expect(201);
     const res = await voidPlan(a, planId).expect(400);
-    expect(res.body.detail).toContain('3');
-    expect(res.body.detail).toContain('Nada foi anulado');
+    // The client renders the text from the code (ADR-0064): the API sends the code and its values only.
+    expect(res.body.messageCode).toBe('TRANSACTION_INSTALMENT_PLAN_REFUNDED');
+    expect(res.body.messageParams).toHaveProperty('sequence');
     expect((await rowsOf(planId)).filter((r) => r.status === 'CANCELLED')).toHaveLength(0);
   });
 

@@ -48,7 +48,7 @@ describe('limite de tentativas no login', () => {
 
     const res = await login(victim.email, PASSWORD).expect(429);
 
-    expect(res.body.detail).toMatch(/Demasiadas tentativas falhadas/);
+    expect(res.body.messageCode).toBe('AUTH_TOO_MANY_FAILED_ATTEMPTS');
     expect(res.headers['set-cookie']).toBeUndefined();
   });
 

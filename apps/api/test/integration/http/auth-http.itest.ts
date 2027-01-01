@@ -124,7 +124,7 @@ describe('credenciais', () => {
     const { correlationId: _a, ...wrongBody } = wrong.body;
     const { correlationId: _b, ...unknownBody } = unknown.body;
     expect(wrongBody).toEqual(unknownBody);
-    expect(wrongBody.detail).toBe('Credenciais inválidas.');
+    expect(wrongBody.messageCode).toBe('AUTH_INVALID_CREDENTIALS');
   });
 
   it('o logout termina a sessão: o cookie antigo deixa de servir', async () => {
@@ -159,7 +159,7 @@ describe('papel só de leitura', () => {
     await t.http().get('/api/v1/finance/accounts').set('Cookie', viewer.cookie).expect(200);
 
     const refused = await t.http().post('/api/v1/finance/accounts').set('Cookie', viewer.cookie).send({}).expect(403);
-    expect(refused.body.detail).toContain('só de leitura');
+    expect(refused.body.messageCode).toBe('AUTH_ACCESS_READ_ONLY');
 
     await t.http().post('/api/v1/auth/logout').set('Cookie', viewer.cookie).expect(204);
   });
