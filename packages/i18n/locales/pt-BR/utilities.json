@@ -26,7 +26,7 @@
     "serviceType": "Tipo de serviço",
     "country": "País",
     "create": "Criar fornecedor",
-    "creating": "A criar…"
+    "creating": "Criando…"
   },
   "bills": {
     "register": "Registrar fatura",
@@ -47,7 +47,7 @@
     "paymentsLabel": "Pagamentos da fatura de {{date}}",
     "moreError": "Não foi possível carregar mais faturas. As linhas acima continuam válidas.",
     "showMore": "Mostrar mais",
-    "loadingMore": "A carregar…",
+    "loadingMore": "Carregando…",
     "edit": "Corrigir",
     "editLabel": "Corrigir a fatura de {{date}}",
     "void": "Anular",
@@ -96,7 +96,7 @@
     "currentReading": "Leitura atual",
     "note": "Sem consumo, só é possível comparar valores totais; com consumo, a comparação separa o efeito do consumo do efeito do preço.",
     "submit": "Registrar fatura",
-    "submitting": "A registrar…",
+    "submitting": "Registrando…",
     "editTitle": "Corrigir fatura — {{provider}}",
     "save": "Salvar correção",
     "saving": "Salvando…",
@@ -136,6 +136,6 @@
     "note": "Deixa de contar no calendário, nos totais e nas comparações. Fica na lista, marcada como anulada.",
     "reason": "Motivo",
     "submit": "Anular fatura",
-    "submitting": "A anular…"
+    "submitting": "Anulando…"
   }
 }

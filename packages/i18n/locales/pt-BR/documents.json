@@ -1,7 +1,7 @@
 {
   "title": "Documentos por rever",
   "intro": "Faturas recebidas por QR ou por uma IA ligada ao Home ERP. Nada entra nas finanças sem a sua aprovação.",
-  "loading": "A carregar…",
+  "loading": "Carregando…",
   "empty": "Nenhum documento por rever.",
   "loadMore": "Carregar mais",
   "item": {

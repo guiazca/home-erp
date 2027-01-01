@@ -13,7 +13,7 @@
   "noticeLabel": "Pré-aviso (dias)",
   "noticePlaceholder": "Opcional",
   "autoRenewLabel": "Renovação automática",
-  "documentLabel": "Conexão ao documento",
+  "documentLabel": "Link para o documento",
   "documentPlaceholder": "https://… Opcional",
   "documentHint": "Link web para o documento onde está salvo (Paperless-ngx, NAS, etc.). O arquivo não é copiado. Caminhos locais não abrem no browser.",
   "customerRefLabel": "Referência de cliente",

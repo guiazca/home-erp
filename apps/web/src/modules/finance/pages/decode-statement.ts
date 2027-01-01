@@ -1,7 +1,7 @@
 import i18next from '../../../i18n';
 
-/** Shown when a statement file cannot be read as text without guessing. */
-export const UNREADABLE_STATEMENT = i18next.t('unreadableStatement', { ns: 'imports' });
+/** Shown when a statement file cannot be read as text without guessing. Read on use: the language can change (ADR-0064). */
+export const unreadableStatement = (): string => i18next.t('unreadableStatement', { ns: 'imports' });
 
 /**
  * Strict UTF-8, falling back to Windows-1252 (Bradesco and Banco do Brasil

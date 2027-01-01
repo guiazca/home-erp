@@ -78,14 +78,14 @@
       "VIEWER": "Só leitura"
     },
     "recoveryCopyNow": "Copie agora:",
-    "recoveryBody": " a conexão de recuperação de {{name}} não volta a ser mostrada. Serve uma vez e expira às {{time}}. Quem a tiver pode definir a senha dessa conta.",
-    "recoveryLinkLabel": "Conexão de recuperação",
+    "recoveryBody": " o link de recuperação de {{name}} não volta a ser mostrado. Serve uma vez e expira às {{time}}. Quem o tiver pode definir a senha dessa conta.",
+    "recoveryLinkLabel": "Link de recuperação",
     "revokeTitle": "Retirar o acesso de {{name}}?",
     "revokeConfirm": "Retirar acesso",
     "reason": "Motivo",
     "revokeBody": "As sessões terminam já. A pessoa e o histórico mantêm-se, e o acesso pode ser restaurado.",
-    "recoverTitle": "Criar uma conexão de recuperação para {{name}}?",
-    "recoverConfirm": "Criar conexão",
-    "recoverBody": "Entregue-a só à própria pessoa. Ao ser usada, define uma senha nova e termina todas as sessões dela. Fica registrado que a criou."
+    "recoverTitle": "Criar um link de recuperação para {{name}}?",
+    "recoverConfirm": "Criar link",
+    "recoverBody": "Entregue-o só à própria pessoa. Ao ser usado, define uma senha nova e termina todas as sessões dela. Fica registrado que o criou."
   }
 }

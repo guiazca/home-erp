@@ -2,7 +2,7 @@
   "title": "Precisa de atenção",
   "intro": "O que o sistema encontrou e ainda não foi resolvido.",
   "check": "Verificar agora",
-  "checking": "A verificar…",
+  "checking": "Verificando…",
   "severity": {
     "HIGH": "Atenção",
     "MEDIUM": "A rever",

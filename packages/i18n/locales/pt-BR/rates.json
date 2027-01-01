@@ -1,7 +1,7 @@
 {
   "title": "Taxas de câmbio (relatórios)",
   "intro": "Usadas apenas para converter valores nos relatórios, nunca para registrar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter.",
-  "loading": "A carregar…",
+  "loading": "Carregando…",
   "form": {
     "from": "De",
     "to": "Para",
@@ -10,7 +10,7 @@
     "source": "Fonte",
     "sourcePlaceholder": "Onde consultou a taxa",
     "submit": "Registrar taxa",
-    "submitting": "A registrar…",
+    "submitting": "Registrando…",
     "ratePlaceholder": "0,1650"
   },
   "reading": {

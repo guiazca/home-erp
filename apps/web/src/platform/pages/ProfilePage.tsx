@@ -99,7 +99,8 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
           currency: values.currency || null,
           timezone: values.timezone || null,
           startPage: values.startPage || null,
-          language: values.language || null,
+          // Only a change is sent: an old choice the API no longer accepts (en-GB) would refuse the whole form.
+          ...(values.language === saved.language ? {} : { language: values.language || null }),
         },
       }),
     onSuccess: (_data, values) => {

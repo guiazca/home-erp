@@ -22,6 +22,8 @@ let personal: string | null = null;
 
 function applyCurrent(): void {
   void i18next.changeLanguage(personal ?? state.language);
+  // Screen readers and the browser's translator follow the page language.
+  if (typeof document !== 'undefined') document.documentElement.lang = personal ?? state.language;
 }
 
 /** Tempo máximo que o arranque espera pela API antes de desenhar com o idioma por omissão. */

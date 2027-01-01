@@ -1,12 +1,12 @@
-# ADR-0064 — Idioma por pessoa (proposta de substituição parcial da ADR-0048)
+# ADR-0064 — Idioma por pessoa (substitui em parte a ADR-0048)
 
 | Campo               | Valor                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Estado**          | Proposto                                                                                                                                         |
+| **Estado** | Aceite |
 | **Data**            | 2027-01-01                                                                                                                                       |
 | **Gate**            | — (fora de Gate; internacionalização, #449)                                                                                                      |
-| **Aprovador**       | Proprietário. Pendente: escolha do âmbito (ponto 1 da Decisão) e aprovação do contrato de API (secção «Contrato de API»).                        |
-| **Substitui**       | — (proposta de substituição parcial da ADR-0048, Alternativa A, e do ponto 2 e do ponto 5 da ADR-0048 na parte que limita o idioma à instalação) |
+| **Aprovador** | Proprietário (01/01/2027): Opção B, e o contrato de API da secção «Contrato de API». |
+| **Substitui** | Em parte, a [ADR-0048](ADR-0048-idioma-da-instalacao.md): a recusa das Alternativas A e B, e os pontos 2 e 5 na parte que limita o idioma à instalação |
 | **Substituído por** | —                                                                                                                                                |
 
 ## Contexto
@@ -20,7 +20,7 @@ Em 01/01/2027 o proprietário pediu que esse trabalho comece. Este ADR existe po
 o que ele muda contradiz uma decisão aceite. O AGENTS.md exige que uma decisão
 contrária seja proposta formalmente, e não implementada por baixo da anterior.
 
-Estado atual, verificado no `origin/main`:
+Estado à data da proposta, antes desta decisão:
 
 - O catálogo pt-PT é o único ativo na API (`supportedLocales()` em
   `apps/api/src/shared/error-catalog.ts`). `apps/api/scripts/copy-catalog.mjs` copia
@@ -71,7 +71,9 @@ Os pontos abaixo descrevem como se faz.
   da pessoa que faz o pedido, mas continuam como texto. Passar a código é mudança de contrato
   e de dados gravados, e fica para decisão própria.
 - **Trabalhos sem pedido** (jobs, arranque) usam o idioma da instalação, até haver destinatário.
-- **Idiomas ativos:** pt-PT, en, es e pl. en, es e pl ainda não foram revistos por falantes nativos.
+- **Idiomas ativos:** pt-PT, pt-BR, en, es e pl. Só o pt-PT foi escrito de origem: os outros quatro foram
+  feitos por máquina e ainda não foram revistos por falantes nativos.
+- **Preferências antigas** sem catálogo (en-GB) são ignoradas: aplica-se o idioma da instalação.
 
 ### Opções que se consideraram (histórico)
 

@@ -9,6 +9,8 @@ import { validationExceptionFactory } from '../../../src/platform/http/validatio
 import { ProblemDetailsFilter } from '../../../src/platform/http/problem-details.filter';
 import { sameOriginGuard } from '../../../src/platform/http/same-origin.middleware';
 import { rejectNulBytes } from '../../../src/platform/http/nul-byte.middleware';
+import { withRequestScope } from '../../../src/shared/error-catalog';
+import type { NextFunction, Request, Response } from 'express';
 import { rejectExcessiveNesting } from '../../../src/platform/http/json-depth.middleware';
 import { PrismaService } from '../../../src/platform/prisma/prisma.service';
 import { connect } from '../helpers';
@@ -57,6 +59,7 @@ export async function startApp(): Promise<TestApp> {
   app.use(sameOriginGuard(['http://localhost:5173']));
   app.use(rejectNulBytes);
   app.use(rejectExcessiveNesting);
+  app.use((_req: Request, _res: Response, next: NextFunction) => withRequestScope(next));
   app.enableCors({ origin: ['http://localhost:5173'], credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({

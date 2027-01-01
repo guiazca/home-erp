@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STATEMENT_BYTES, decodeStatement, readStatement, toBase64, UNREADABLE_STATEMENT } from './decode-statement';
+import i18next from '../../../i18n';
+import { MAX_STATEMENT_BYTES, decodeStatement, readStatement, toBase64, unreadableStatement } from './decode-statement';
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
 
@@ -65,9 +66,19 @@ describe('toBase64: the original bytes, as they were read (IMP-021)', () => {
   });
 });
 
-describe('UNREADABLE_STATEMENT', () => {
+describe('unreadableStatement', () => {
   it('explains the refusal in Portuguese and tells the person what to do', () => {
-    expect(UNREADABLE_STATEMENT).toMatch(/^O ficheiro não foi lido/);
-    expect(UNREADABLE_STATEMENT).toMatch(/UTF-8/);
+    expect(unreadableStatement()).toMatch(/^O ficheiro não foi lido/);
+    expect(unreadableStatement()).toMatch(/UTF-8/);
+  });
+
+  it('follows a language chosen after the module loaded (ADR-0064)', async () => {
+    await i18next.changeLanguage('en');
+    try {
+      expect(unreadableStatement()).toBe(i18next.t('unreadableStatement', { ns: 'imports', lng: 'en' }));
+      expect(unreadableStatement()).not.toMatch(/ficheiro/);
+    } finally {
+      await i18next.changeLanguage('pt-PT');
+    }
   });
 });

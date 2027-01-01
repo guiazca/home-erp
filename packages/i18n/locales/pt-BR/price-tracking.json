@@ -69,7 +69,7 @@
   "add": {
     "url": "Endereço da página do produto",
     "submit": "Acompanhar produto",
-    "submitting": "A adicionar…",
+    "submitting": "Adicionando…",
     "queued": "Produto adicionado. O preço é lido dentro de alguns minutos.",
     "existing": "Este produto já está na lista."
   },

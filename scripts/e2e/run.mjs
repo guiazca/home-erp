@@ -429,9 +429,12 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
     const accounts = await (await fetch('/api/v1/finance/accounts')).json();
     const card = (await (await fetch('/api/v1/finance/cards')).json()).find((c) => c.name === 'Visa Ficticia');
     const r = await fetch('/api/v1/finance/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: 'e2e-card-transfer', fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
-    return [r.status, (await r.json()).detail];
+    return [r.status, (await r.json()).messageCode];
   })()`);
-  ok('a API recusa uma transferência para o cartão', refusedTransfer[0] === 400 && refusedTransfer[1].includes('pagamento do cartão'));
+  ok(
+    'a API recusa uma transferência para o cartão',
+    refusedTransfer[0] === 400 && refusedTransfer[1] === 'TRANSACTION_TRANSFER_TO_CREDIT_CARD',
+  );
   await b.goto(`${BASE}/transacoes`);
   await b.click('Transferência');
   await b.select('De', 'Banco Ficticio');

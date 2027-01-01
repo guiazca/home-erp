@@ -581,7 +581,7 @@ async function reference(label, keys, build, prepare = async () => ({})) {
   const [method, path, body] = build(own);
   const control = await B.c.raw(method, path, body);
   if (control.status >= 300)
-    controlFailures.push(`${label} → ${control.status} ${JSON.stringify(control.json?.errors ?? control.json?.detail)}`);
+    controlFailures.push(`${label} → ${control.status} ${JSON.stringify(control.json?.errors ?? control.json?.messageCode)}`);
 }
 const name = () => B.tag('controlo');
 await reference('despesa', ['account', 'expense'], (i) => [

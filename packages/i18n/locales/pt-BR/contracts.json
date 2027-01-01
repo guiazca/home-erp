@@ -1,6 +1,6 @@
 {
   "title": "Contratos",
-  "loading": "A carregar…",
+  "loading": "Carregando…",
   "saving": "Salvando…",
   "cancel": "Cancelar",
   "save": "Salvar",
@@ -102,7 +102,7 @@
     "hint": "As faturas registam-se em «Contas de serviços», escolhendo este contrato."
   },
   "audit": {
-    "comparing": "A comparar…",
+    "comparing": "Comparando…",
     "contracted": "Contratado",
     "billed": "Faturado",
     "debited": "Debitado",

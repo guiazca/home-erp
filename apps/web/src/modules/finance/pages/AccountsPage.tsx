@@ -9,6 +9,7 @@ import { StatusBadge } from '../../../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../../../lib/people';
 import { canWrite } from '../../../lib/permissions';
 import { queryKeys } from '../../../lib/query-keys';
+import { catalogText } from '../../../lib/problem-text';
 
 const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'CASH', 'DIGITAL', 'WALLET'] as const;
 
@@ -347,7 +348,8 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         <h2 style={{ marginTop: 0 }}>{t('editor.title')}</h2>
         {isConflict && (
           <Alert>
-            <strong>{t('editor.conflictTitle')}</strong> {problem?.detail ?? t('editor.conflictDefault')}
+            <strong>{t('editor.conflictTitle')}</strong>{' '}
+            {catalogText(problem?.messageCode, problem?.messageParams) ?? t('editor.conflictDefault')}
             <br />
             <Button variant="secondary" style={{ marginTop: 'var(--space-2)' }} onClick={onClose}>
               {t('editor.conflictClose')}
