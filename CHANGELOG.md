@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+## [2.1.0] — 2027-01-01
+
+Cada pessoa passa a escolher o seu idioma, e o Financeiro passa a guardar as garantias dos produtos da casa.
+
 ### Atenção
 
 - **Erros da API:** uma recusa com `messageCode` deixa de trazer `detail`. Quem lia esse texto passa a usar o código.
@@ -15,7 +19,8 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 ### Adicionado
 
 - **Idioma por pessoa (ADR-0064):** cada pessoa escolhe no perfil entre pt-PT, pt-BR, inglês, espanhol e polaco; quem não escolhe usa o da instalação. Só o pt-PT foi revisto: as outras traduções foram feitas por máquina.
-- **Garantias:** produtos da casa com as suas garantias, a nota ou recibo guardado (PDF, PNG ou JPEG) e a ligação à despesa, na página Garantias do Financeiro. Registam-se à mão ou ao aprovar um documento, editam-se depois, podem ter mais de uma garantia (por exemplo, a extensão), e o fim de cada garantia aparece no calendário.
+- **Garantias:** produtos da casa com as suas garantias, a nota ou recibo guardado (PDF, PNG ou JPEG) e a ligação à despesa, na página Garantias do Financeiro. Registam-se à mão ou ao aprovar um documento, editam-se depois, podem ter mais de uma garantia (por exemplo, a extensão), e o fim de cada garantia aparece no calendário. Ainda não há avisos antes do fim.
+- **Jogos grátis:** o ecrã mostra a última leitura de cada loja, com a data ou a falha.
 
 ## [2.0.0] — 2027-01-01
 

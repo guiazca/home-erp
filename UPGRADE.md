@@ -16,7 +16,7 @@ O que fazer para passar de uma versão à seguinte, da 1.0.0 em diante. O que ca
 3. Trazer os ficheiros da versão nova. O Compose e os scripts mudam com as versões; trocar só as imagens não chega.
 
    ```bash
-   git fetch --tags && git checkout v2.0.0      # a versão a instalar
+   git fetch --tags && git checkout v2.1.0      # a versão a instalar
    ```
 
 4. Fazer os passos próprios da versão, indicados abaixo.
@@ -83,3 +83,10 @@ Inclui o que mudou na 1.2.0.
 - **Descarregador de vídeos:** vem ligado; `VIDEO_DOWNLOADS_WORKER=off` desliga-o. Os vídeos não entram no backup.
 - **Opcional, Gmail:** exige `MAIL_TOKEN_KEY` no `.env` ([como ligar](docs/operations/06-instalacao-producao.md#ligar-o-gmail)). O resto funciona sem ela.
 - **Quem usa a API:** as rotas financeiras passam para `/api/v1/finance/...` e as antigas dão 404; as que registam dinheiro exigem `idempotencyKey`; as contas deixam de devolver o IBAN completo.
+
+## [2.1.0] — a partir da 2.0.0
+
+- Nenhum passo próprio além dos de sempre. A base de dados só ganha duas tabelas novas, as das garantias. **Por ensaiar:** a atualização de uma instalação 2.0.0 com dados reais e com as imagens publicadas.
+- **Idioma:** cada pessoa escolhe o seu no perfil. Quem não escolher continua com o da instalação.
+- **Fotografias de notas:** o nginx da imagem `web` passa a aceitar anexos até 10 MB no Financeiro. Quem tem outro proxy à frente do Home ERP confirma que ele também os aceita.
+- **Quem usa a API:** uma recusa com `messageCode` deixa de trazer `detail`.
