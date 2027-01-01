@@ -7,7 +7,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
 import { navGroupsFor } from './platform/modules/nav-groups';
-import { APP_HOMES, HOME_PATH, appOfPath, isAppActive, menuChoices, startPathFor } from './platform/modules/navigation';
+import { INSTALLABLE_HOMES } from './platform/modules/app-homes';
+import { APP_HOMES, HOME_PATH, appOfPath, isAppActive, isPathInScope, menuChoices, startPathFor } from './platform/modules/navigation';
 import { installChoices, onlyModule, webAppRoot } from './platform/modules/web-app';
 import { ThemeSelect } from './theme/ThemeSelect';
 import { accountThemeToApply, applyTheme, installedThemes, storeTheme } from './theme/theme';
@@ -344,8 +345,8 @@ export function App() {
   }
 
   // The home screen and the pages of other modules belong to the whole app.
-  if (only && (location.pathname === HOME_PATH || (scope !== null && scope !== only))) {
-    return <Navigate to={APP_HOMES[only] ?? HOME_PATH} replace />;
+  if (only && (location.pathname === HOME_PATH || (scope !== null && !isPathInScope(location.pathname, only)))) {
+    return <Navigate to={INSTALLABLE_HOMES[only] ?? HOME_PATH} replace />;
   }
 
   // A page of an application waits for the list of applications, so that it never asks the

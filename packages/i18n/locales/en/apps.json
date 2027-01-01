@@ -18,7 +18,8 @@
     "price-tracking": "Price tracker",
     "video-downloads": "Video downloader",
     "game-deals": "Free games",
-    "family-tasks": "Family tasks"
+    "family-tasks": "Family tasks",
+    "warranties": "Warranties"
   },
   "descriptions": {
     "finance": "Accounts, cards, bills, recurring items, budget and reports.",
@@ -26,7 +27,8 @@
     "price-tracking": "Product prices over time.",
     "video-downloads": "Video download requests.",
     "game-deals": "Free game offers.",
-    "family-tasks": "Tasks around the house, planned and done."
+    "family-tasks": "Tasks around the house, planned and done.",
+    "warranties": "The home's products, with their warranties and receipts."
   },
   "notActive": {
     "title": "{{name}} is not active",

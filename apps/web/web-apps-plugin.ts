@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { APP_HOMES, moduleAppRoot } from './src/platform/modules/app-homes.ts';
+import { INSTALLABLE_HOMES, moduleAppRoot } from './src/platform/modules/app-homes.ts';
 
 /**
  * One installable app per module: each has its own page and manifest under `/app/<module>/`,
@@ -17,6 +17,7 @@ export const SHORT_NAMES: Readonly<Record<string, string>> = {
   'family-tasks': 'Tarefas',
   mail: 'E-mails',
   'video-downloads': 'Vídeos',
+  warranties: 'Garantias',
 };
 
 const catalog = () =>
@@ -56,7 +57,7 @@ export function moduleHtml(html: string, app: string): string {
 }
 
 export function webAppsPlugin(): Plugin {
-  const apps = Object.keys(APP_HOMES);
+  const apps = Object.keys(INSTALLABLE_HOMES);
   return {
     name: 'home-erp-web-apps',
     // Development: the server answers these addresses with index.html, as nginx does in production.

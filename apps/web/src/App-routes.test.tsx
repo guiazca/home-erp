@@ -318,6 +318,16 @@ describe('installed as the app of a single module', () => {
     expect(screen.getByRole('link', { name: 'Transações' }).getAttribute('href')).toBe('/app/financeiro/transacoes');
   });
 
+  it('the warranties open alone, without the rest of Finance', async () => {
+    signedIn({ ...apps(), 'GET /finance/warranties': { body: { today: '2027-01-01', products: [] } } });
+    const router = openApp('/app/garantias/contas');
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/garantias/garantias'));
+    expect(await screen.findByRole('heading', { name: 'Garantias', level: 1 })).toBeTruthy();
+    expect([...screen.getAllByRole('navigation')[0]!.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Garantias']);
+    expect(screen.queryByRole('link', { name: 'Transações' })).toBeNull();
+  });
+
   it('says so when the module is switched off, with a way out to the whole Home ERP', async () => {
     signedIn(apps('disabled'));
     openApp('/app/videos/');
