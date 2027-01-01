@@ -35,6 +35,5 @@
   "CALENDAR_BENEFIT_TOPUP_TITLE": "Recarga prevista — {{card}}",
   "CALENDAR_BENEFIT_TOPUP_RECEIVED": "Recibido este mes: {{amount}}.",
   "CALENDAR_EVENT_HAS_OVERRIDES": "Este evento ya tiene ocurrencias modificadas. Para cambiar el calendario, termínelo en una fecha y cree otro.",
-  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "Este evento tiene ocurrencias pagadas y no puede eliminarse. Puede terminar la serie.",
-  "CALENDAR_WARRANTY_END_TITLE": "Fin de la garantía — {{name}}"
+  "CALENDAR_EVENT_HAS_PAID_OCCURRENCES": "Este evento tiene ocurrencias pagadas y no puede eliminarse. Puede terminar la serie."
 }

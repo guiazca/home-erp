@@ -26,7 +26,8 @@
       "OVERDUE": "Po terminie"
     },
     "manualDone": "Zrobione",
-    "statusUnknown": "Nieznany stan"
+    "statusUnknown": "Nieznany stan",
+    "warrantyEnd": "Koniec gwarancji — {{name}}"
   },
   "contracts": {
     "audit": {

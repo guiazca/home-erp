@@ -103,7 +103,13 @@ function problemOf(status: number, data: unknown): ProblemDetails {
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   // The idempotency key travels in the body (the server reads it there), never as a header.
-  const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
+  // A file goes as it is: the server reads its type and its name from the headers.
+  const file = body instanceof File ? body : null;
+  const headers: Record<string, string> = file
+    ? { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) }
+    : body
+      ? { 'Content-Type': 'application/json' }
+      : {};
 
   const response = await reachingServer(() =>
     fetch(`${BASE}${path}`, {
@@ -111,7 +117,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
       // O cookie de sessão é HttpOnly; o browser envia-o, o JS nunca lhe toca.
       credentials: 'include',
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: file ?? (body ? JSON.stringify(body) : undefined),
       signal,
     }),
   );
@@ -138,6 +144,8 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  /** Sends one file as the whole body, with the same errors as any other request. */
+  upload: <T>(path: string, file: File) => request<T>('POST', path, file),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),

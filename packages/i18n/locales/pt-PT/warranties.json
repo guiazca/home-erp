@@ -7,7 +7,7 @@
   "saving": "A guardar…",
   "search": "Pesquisar por nome, marca ou loja",
   "empty": "Ainda não há produtos com garantia.",
-  "emptyHint": "Registe um produto à mão ou importe uma nota fiscal.",
+  "emptyHint": "Registe um produto à mão ou ao aprovar uma fatura em «Documentos por rever».",
   "noMatches": "Nenhum produto corresponde à pesquisa.",
   "asOf": "Estado em {{date}}.",
   "form": {

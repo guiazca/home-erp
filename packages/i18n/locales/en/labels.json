@@ -26,7 +26,8 @@
       "OVERDUE": "Late"
     },
     "manualDone": "Done",
-    "statusUnknown": "Unknown status"
+    "statusUnknown": "Unknown status",
+    "warrantyEnd": "Warranty ends — {{name}}"
   },
   "contracts": {
     "audit": {

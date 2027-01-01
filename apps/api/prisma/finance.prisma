@@ -1564,7 +1564,7 @@ enum WarrantyKind {
   @@schema("finance")
 }
 
-/// A product the household owns, with its warranties and the proof of purchase (ADR-0065).
+/// A product the household owns, with its warranties and the proof of purchase.
 /// Private data: every read filters by householdId. The expense link is optional and
 /// descriptive: the product never changes the expense, and the expense never changes it.
 model WarrantyProduct {

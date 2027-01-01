@@ -461,8 +461,9 @@ export class CalendarService {
   }
 
   /**
-   * Warranty end dates of the household's products (ADR-0065). Informative only: no amount,
+   * Warranty end dates of the household's products. Informative only: no amount,
    * never in the total to pay. Derived on every read, so editing a warranty moves its event.
+   * The title is the product's name alone: the web adds the words, in the person's language (ADR-0064).
    */
   private async warranties({ householdId, from, to }: Window): Promise<CalendarEvent[]> {
     const rows = await this.prisma.warranty.findMany({
@@ -475,7 +476,7 @@ export class CalendarService {
       status: 'INFO',
       direction: 'NONE',
       date: formatIso(w.endDate),
-      title: textOrCode('CALENDAR_WARRANTY_END_TITLE', { name: w.product.name }),
+      title: w.product.name,
       detail: null,
       amount: null,
       outstanding: null,

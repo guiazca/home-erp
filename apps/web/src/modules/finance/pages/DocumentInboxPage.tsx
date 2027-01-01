@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../../../lib/api';
 import { formatDate, formatMoney } from '../../../lib/format';
 import { canWrite } from '../../../lib/permissions';
-import { ConfirmDialog, Button, Checkbox, DateField, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
+import { Alert, ConfirmDialog, Button, Checkbox, DateField, EmptyState, ErrorAlert, Loading, SelectField, TextField } from '../../../ui';
 import { queryKeys } from '../../../lib/query-keys';
-import { uploadWarrantyInvoice, type WarrantyList } from '../../../lib/warranties';
+import { uploadWarrantyInvoice } from '../../../lib/warranties';
 
 /**
  * Pilha de documentos por rever (#231, ADR-0037 e ADR-0038). Aprovar cria uma despesa com
@@ -56,6 +56,9 @@ export function DocumentInboxPage({ me }: { me: Me }) {
     queryFn: () => api.get<Category[]>('/finance/categories/flat'),
   });
 
+  // An approved document leaves the list, so what went wrong with its file is said here, not in its row.
+  const [notKept, setNotKept] = useState<{ name: string; error: unknown } | null>(null);
+
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
   const writable = canWrite(me);
 
@@ -64,6 +67,12 @@ export function DocumentInboxPage({ me }: { me: Me }) {
       <h1>{t('title')}</h1>
       <p className="muted small flush">{t('intro')}</p>
       {pages.isError && <ErrorAlert error={pages.error} />}
+      {notKept && (
+        <>
+          <Alert tone="warning">{t('invoiceNotKept', { name: notKept.name })}</Alert>
+          <ErrorAlert error={notKept.error} />
+        </>
+      )}
       {pages.isPending && <Loading label={t('loading')} />}
       {pages.isSuccess && items.length === 0 && <EmptyState title={t('empty')} />}
       <ul className="inbox-list">
@@ -76,6 +85,7 @@ export function DocumentInboxPage({ me }: { me: Me }) {
             cards={(cards.data ?? []).filter((c) => c.currency === DOCUMENT_CURRENCY)}
             categories={(categories.data ?? []).filter((c) => c.type === 'EXPENSE')}
             locale={me.household.locale}
+            onInvoiceResult={(error) => setNotKept(error ? { name: `${item.documentType} ${item.documentNumber}`, error } : null)}
           />
         ))}
       </ul>
@@ -88,15 +98,9 @@ export function DocumentInboxPage({ me }: { me: Me }) {
   );
 }
 
-/**
- * Liga o ficheiro da nota a cada produto que esta aprovação acabou de criar. A lista de garantias
- * diz quais são: os que têm esta despesa como origem.
- */
-export async function keepInvoiceFor(transactionId: string, file: File): Promise<void> {
-  const list = await api.get<WarrantyList>('/finance/warranties');
-  for (const product of list.products.filter((p) => p.expense?.id === transactionId)) {
-    await uploadWarrantyInvoice(product.id, file);
-  }
+/** Guarda o ficheiro da nota em cada produto que esta aprovação acabou de criar, e só nesses. */
+export async function keepInvoiceFor(productIds: string[], file: File): Promise<void> {
+  for (const id of productIds) await uploadWarrantyInvoice(id, file);
 }
 
 /** Um produto escrito no ecrã de revisão, antes de ser gravado com a despesa. */
@@ -126,6 +130,7 @@ function DocumentRow({
   cards,
   categories,
   locale,
+  onInvoiceResult,
 }: {
   item: DocumentInboxItem;
   writable: boolean;
@@ -133,6 +138,8 @@ function DocumentRow({
   cards: CardSummary[];
   categories: Category[];
   locale: string;
+  /** Called after an approval: null, or why the file of the invoice was not kept. */
+  onInvoiceResult: (error: unknown) => void;
 }) {
   const { t } = useTranslation('documents');
   const queryClient = useQueryClient();
@@ -160,11 +167,13 @@ function DocumentRow({
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.documentInbox.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.warranties.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.calendar.all });
   };
 
   const approve = useMutation({
     mutationFn: (linkToTransactionId: string | void) =>
-      api.post<{ transactionId: string }>(`/finance/documents/inbox/${item.id}/approve`, {
+      api.post<{ transactionId: string; productIds: string[] }>(`/finance/documents/inbox/${item.id}/approve`, {
         ...source,
         categoryId,
         currency: DOCUMENT_CURRENCY,
@@ -175,10 +184,11 @@ function DocumentRow({
     onSuccess: async (result) => {
       setError(null);
       try {
-        if (keepInvoice && invoiceFile && withProducts) await keepInvoiceFor(result.transactionId, invoiceFile);
+        if (keepInvoice && invoiceFile && withProducts) await keepInvoiceFor(result.productIds, invoiceFile);
+        onInvoiceResult(null);
       } catch (caught) {
-        // A despesa já está gravada: o erro diz só que a nota não ficou, e a página Garantias serve para a anexar.
-        setError(caught);
+        // A despesa já está gravada: o aviso diz só que a nota não ficou, e a página Garantias serve para a anexar.
+        onInvoiceResult(caught);
       }
       refresh();
     },
@@ -274,7 +284,7 @@ function DocumentRow({
           )}
           <Checkbox label={t('item.hasWarranties')} checked={withProducts} onChange={setWithProducts} />
           {withProducts && (
-            <fieldset className="inbox-products">
+            <fieldset>
               <legend>{t('item.productsTitle')}</legend>
               <p className="muted small flush">{t('item.productsHint')}</p>
               {products.map((p, index) => (
@@ -301,7 +311,7 @@ function DocumentRow({
             </fieldset>
           )}
           {withProducts && productsToRegister(products, item.documentDate).length > 0 && (
-            <div className="inbox-products">
+            <div>
               <Checkbox label={t('item.keepInvoice')} checked={keepInvoice} onChange={setKeepInvoice} />
               {keepInvoice && (
                 <label className="field">

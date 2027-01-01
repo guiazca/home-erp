@@ -22,7 +22,7 @@
     "endHint": "Leave empty if the warranty is not known."
   },
   "kind": {
-    "LEGAL": "Legal",
+    "LEGAL": "Statutory",
     "MANUFACTURER": "Manufacturer",
     "EXTENDED": "Extended"
   },

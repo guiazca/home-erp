@@ -14,7 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Auth, HouseholdId } from '../../../platform/auth/session.guard';
 import type { AuthenticatedContext } from '../../../platform/auth/auth.service';
@@ -51,6 +51,7 @@ class ProductBody {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => WarrantyBody)
   warranties?: WarrantyBody[];
@@ -78,13 +79,18 @@ export class WarrantiesController {
   }
 
   @Post('products')
-  create(@HouseholdId() householdId: string, @Body() body: ProductBody): Promise<ProductView> {
-    return this.warranties.createProduct(householdId, body);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() body: ProductBody): Promise<ProductView> {
+    return this.warranties.createProduct(householdId, body, new Date(), auth.userId);
   }
 
   @Patch('products/:id')
-  update(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Body() body: ProductPatchBody): Promise<ProductView> {
-    return this.warranties.updateProduct(householdId, id, body);
+  update(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductPatchBody,
+  ): Promise<ProductView> {
+    return this.warranties.updateProduct(householdId, id, body, new Date(), auth.userId);
   }
 
   /** The invoice or receipt as a binary body (PDF, PNG or JPEG); the file name comes in X-File-Name. */
@@ -121,22 +127,31 @@ export class WarrantiesController {
 
   @Delete('products/:id')
   @HttpCode(204)
-  async remove(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.warranties.deleteProduct(householdId, id);
+  async remove(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.warranties.deleteProduct(householdId, id, auth.userId);
   }
 
   @Post('products/:id/warranties')
   addWarranty(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: WarrantyBody,
   ): Promise<ProductView> {
-    return this.warranties.addWarranty(householdId, id, body);
+    return this.warranties.addWarranty(householdId, id, body, new Date(), auth.userId);
   }
 
   @Delete('warranties/:id')
   @HttpCode(204)
-  async removeWarranty(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.warranties.deleteWarranty(householdId, id);
+  async removeWarranty(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.warranties.deleteWarranty(householdId, id, auth.userId);
   }
 }

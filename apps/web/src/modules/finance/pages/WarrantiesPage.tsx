@@ -12,7 +12,7 @@ import {
   type WarrantyList,
   type WarrantyProductView,
 } from '../../../lib/warranties';
-import { Button, ConfirmDialog, ErrorAlert, TextField } from '../../../ui';
+import { Button, ConfirmDialog, DataTable, ErrorAlert, TextField } from '../../../ui';
 import { WarrantyForm } from './WarrantyForm';
 
 /** Tudo numa tabela, com a garantia que acaba primeiro no topo. Sem lista de «próximos 60 dias». */
@@ -30,7 +30,9 @@ export function WarrantiesPage({ me }: { me: Me }) {
     queryFn: () => api.get<WarrantyList>('/finance/warranties'),
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.warranties.all });
+  // The end of each warranty is also an event of the calendar.
+  const refresh = () =>
+    Promise.all([queryKeys.warranties.all, queryKeys.calendar.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/finance/warranties/products/${id}`),
@@ -38,7 +40,12 @@ export function WarrantiesPage({ me }: { me: Me }) {
       setRemoving(null);
       await refresh();
     },
-    onError: (caught) => setError(caught),
+    onMutate: () => setError(null),
+    // The dialog closes, so the reason is not hidden behind it.
+    onError: (caught) => {
+      setRemoving(null);
+      setError(caught);
+    },
   });
 
   async function attachInvoice(product: WarrantyProductView, event: ChangeEvent<HTMLInputElement>) {
@@ -92,68 +99,85 @@ export function WarrantiesPage({ me }: { me: Me }) {
       ) : products.length === 0 ? (
         <div className="empty">{t('noMatches')}</div>
       ) : (
-        <table className="data-table warranty-table">
-          <caption className="visually-hidden">{t('title')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('table.product')}</th>
-              <th scope="col">{t('table.store')}</th>
-              <th scope="col">{t('table.kind')}</th>
-              <th scope="col">{t('table.ends')}</th>
-              <th scope="col">{t('table.status')}</th>
-              <th scope="col">{t('table.invoice')}</th>
-              {writable && <th scope="col">{t('table.actions')}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((product) => {
-              const warranty = nearestWarranty(product);
-              return (
-                <tr key={product.id}>
-                  <td>
-                    {product.name}
-                    {product.brand ? <span className="muted"> · {product.brand}</span> : null}
-                    {product.expense ? (
-                      <div className="muted">{t('table.fromExpense', { description: product.expense.description })}</div>
-                    ) : null}
-                  </td>
-                  <td>{product.storeName ?? '—'}</td>
-                  <td>{warranty ? t(`kind.${warranty.kind}`) : t('table.noWarranty')}</td>
-                  <td>{warranty ? formatDate(warranty.endDate) : '—'}</td>
-                  <td>{warranty ? t(`status.${warranty.status}`) : '—'}</td>
-                  <td>
-                    {product.hasInvoice ? (
-                      <a href={`${API_BASE}/finance/warranties/products/${product.id}/invoice`} download>
-                        {t('table.download')}
-                      </a>
-                    ) : (
-                      <span className="muted">{t('table.noInvoice')}</span>
-                    )}
-                    {writable && (
-                      <label className="button button--secondary">
-                        {product.hasInvoice ? t('table.replaceInvoice') : t('table.attachInvoice')}
-                        <input
-                          type="file"
-                          accept="application/pdf,image/png,image/jpeg"
-                          className="visually-hidden"
-                          aria-label={t('table.invoiceFileFor', { name: product.name })}
-                          onChange={(event) => void attachInvoice(product, event)}
-                        />
-                      </label>
-                    )}
-                  </td>
+        <DataTable<WarrantyProductView>
+          caption={t('title')}
+          rows={products}
+          rowKey={(product) => product.id}
+          columns={[
+            {
+              header: t('table.product'),
+              cell: (product) => (
+                <>
+                  {product.name}
+                  {product.brand ? <span className="muted"> · {product.brand}</span> : null}
+                  {product.expense ? (
+                    <div className="small muted">{t('table.fromExpense', { description: product.expense.description })}</div>
+                  ) : null}
+                </>
+              ),
+            },
+            { header: t('table.store'), cell: (product) => product.storeName ?? '—' },
+            {
+              header: t('table.kind'),
+              cell: (product) => {
+                const warranty = nearestWarranty(product);
+                return warranty ? t(`kind.${warranty.kind}`) : t('table.noWarranty');
+              },
+            },
+            {
+              header: t('table.ends'),
+              cell: (product) => {
+                const warranty = nearestWarranty(product);
+                return warranty ? formatDate(warranty.endDate) : '—';
+              },
+            },
+            {
+              header: t('table.status'),
+              cell: (product) => {
+                const warranty = nearestWarranty(product);
+                return warranty ? t(`status.${warranty.status}`) : '—';
+              },
+            },
+            {
+              header: t('table.invoice'),
+              cell: (product) => (
+                <div className="file-action">
+                  {product.hasInvoice ? (
+                    <a href={`${API_BASE}/finance/warranties/products/${product.id}/invoice`} download>
+                      {t('table.download')}
+                    </a>
+                  ) : (
+                    <span className="muted">{t('table.noInvoice')}</span>
+                  )}
                   {writable && (
-                    <td>
+                    <label className="button secondary">
+                      {product.hasInvoice ? t('table.replaceInvoice') : t('table.attachInvoice')}
+                      <input
+                        type="file"
+                        accept="application/pdf,image/png,image/jpeg"
+                        className="visually-hidden"
+                        aria-label={t('table.invoiceFileFor', { name: product.name })}
+                        onChange={(event) => void attachInvoice(product, event)}
+                      />
+                    </label>
+                  )}
+                </div>
+              ),
+            },
+            ...(writable
+              ? [
+                  {
+                    header: t('table.actions'),
+                    cell: (product: WarrantyProductView) => (
                       <Button variant="danger" onClick={() => setRemoving(product)}>
                         {t('table.remove')}
                       </Button>
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
       <p className="muted">{t('asOf', { date: formatDate(today) })}</p>
 

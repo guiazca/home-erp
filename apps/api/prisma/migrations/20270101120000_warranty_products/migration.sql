@@ -1,4 +1,4 @@
--- Warranties of products the household owns (ADR-0065). Additive: new tables only.
+-- Warranties of products the household owns. Additive: new tables only.
 
 -- CreateEnum
 CREATE TYPE "finance"."WarrantyKind" AS ENUM ('LEGAL', 'MANUFACTURER', 'EXTENDED');

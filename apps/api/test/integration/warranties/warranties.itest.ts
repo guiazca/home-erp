@@ -97,7 +97,8 @@ describe('warranties (PostgreSQL)', () => {
     const end = events.find((e) => e.source === 'WARRANTY');
 
     expect(end).toMatchObject({ date: '2027-01-15', status: 'INFO', countsInTotal: false, direction: 'NONE' });
-    expect(end?.title).toContain('Frigorífico');
+    // Only the name: the web adds the words, in the person's language.
+    expect(end?.title).toBe('Frigorífico');
     expect(totalsByCurrency).toEqual([]);
   });
 
@@ -136,6 +137,36 @@ describe('warranties (PostgreSQL)', () => {
     expect(unlinked.expense).toBeNull();
     // The expense itself is never changed by the link.
     expect(await prisma.transaction.findUniqueOrThrow({ where: { id: mine.id } })).toMatchObject({ description: 'Loja fictícia' });
+  });
+
+  it('edits a product, adds and removes a warranty, and records each change with its author', async () => {
+    const actorId = '00000000-0000-4000-8000-0000000000c1';
+    const product = await warranties.createProduct(HOUSE_A, { name: 'Torradeira', brand: 'Marca A' }, NOW, actorId);
+    await warranties.updateProduct(HOUSE_A, product.id, { name: 'Torradeira', brand: null, purchaseDate: '2026-06-01' }, NOW, actorId);
+    const withWarranty = await warranties.addWarranty(
+      HOUSE_A,
+      product.id,
+      { kind: 'EXTENDED', startDate: '2026-06-01', endDate: '2029-06-01' },
+      NOW,
+      actorId,
+    );
+    expect(withWarranty).toMatchObject({ brand: null, purchaseDate: '2026-06-01', warranties: [{ kind: 'EXTENDED', status: 'ACTIVE' }] });
+    await warranties.deleteWarranty(HOUSE_A, withWarranty.warranties[0]!.id, actorId);
+    expect((await warranties.get(HOUSE_A, product.id, NOW)).warranties).toEqual([]);
+    await warranties.deleteProduct(HOUSE_A, product.id, actorId);
+    expect(await prisma.warrantyProduct.count({ where: { id: product.id } })).toBe(0);
+
+    const events = await prisma.auditEvent.findMany({ where: { householdId: HOUSE_A, entityId: product.id } });
+    expect(events.map((e) => e.action).sort()).toEqual([
+      'warranty.added',
+      'warranty.removed',
+      'warranty_product.created',
+      'warranty_product.removed',
+      'warranty_product.updated',
+    ]);
+    expect(events.every((e) => e.actorId === actorId)).toBe(true);
+    // The name was sent unchanged, so it is not a change.
+    expect(events.find((e) => e.action === 'warranty_product.updated')?.changedFields.sort()).toEqual(['brand', 'purchaseDate']);
   });
 
   it('does not show another household warranty in the calendar', async () => {

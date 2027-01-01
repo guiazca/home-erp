@@ -62,6 +62,11 @@ export const STATUS_LABELS: Record<string, { label: string; badge: string }> = c
   badge: STATUS_BADGES[status]!,
 }));
 
+/** The title in the person's language. The API sends only the product's name for the end of a warranty. */
+export function eventTitle(event: Pick<CalendarEvent, 'source' | 'title'>): string {
+  return event.source === 'WARRANTY' ? i18next.t('calendar.warrantyEnd', { ns: 'labels', name: event.title }) : event.title;
+}
+
 /** A received top-up is not "paid": the words follow the direction of the money. */
 export function statusLabel(event: Pick<CalendarEvent, 'status' | 'direction' | 'source'>): string {
   if (event.direction === 'IN') {

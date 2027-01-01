@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
@@ -48,6 +49,12 @@ test('aprova uma nota com um produto com garantia e encontra-o na página Garant
   await item.getByRole('button', { name: 'Adicionar produto', exact: true }).click();
   await item.getByLabel('Nome do produto', { exact: true }).fill('Produto sintético');
   await item.getByLabel('Fim da garantia', { exact: true }).fill('2029-06-30');
+  await item.getByRole('checkbox', { name: 'Guardar a nota no sistema (opcional)', exact: true }).check();
+  await item.getByLabel(/Ficheiro da nota ou recibo/).setInputFiles({
+    name: 'nota-ficticia.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% nota fictícia\n%%EOF\n'),
+  });
 
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('/finance/documents/inbox/') && r.url().endsWith('/approve') && r.ok()),
@@ -59,4 +66,14 @@ test('aprova uma nota com um produto com garantia e encontra-o na página Garant
   await expect(row).toBeVisible();
   await expect(row).toContainText('Em vigor');
   await expect(row).toContainText('Despesa: ');
+
+  // A nota ficou guardada com o produto e volta com o mesmo nome.
+  const [download] = await Promise.all([page.waitForEvent('download'), row.getByRole('link', { name: 'Descarregar' }).click()]);
+  expect(readFileSync(await download.path(), 'utf8')).toContain('nota fictícia');
+  expect(download.suggestedFilename()).toBe('nota-ficticia.pdf');
+
+  // No telemóvel a tabela passa a lista: nada fica fora do ecrã.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row.getByRole('button', { name: 'Remover', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

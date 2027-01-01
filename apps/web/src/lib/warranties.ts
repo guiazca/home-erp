@@ -1,4 +1,4 @@
-import { API_BASE } from './api';
+import { api } from './api';
 
 /** Garantias de produtos: formas devolvidas pela API. Os valores vêm calculados; o ecrã só apresenta. */
 
@@ -33,7 +33,7 @@ export interface WarrantyList {
   products: WarrantyProductView[];
 }
 
-/** A garantia com fim mais próximo (a lista já vem ordenada assim). */
+/** A garantia a mostrar: em vigor com fim mais próximo ou, se todas acabaram, a última a acabar (ordem da API). */
 export const nearestWarranty = (product: WarrantyProductView): WarrantyView | null => product.warranties[0] ?? null;
 
 /** Pesquisa simples no nome, na marca e na loja. Sem acentos nem maiúsculas. */
@@ -49,13 +49,6 @@ const normalize = (text: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-/** Envia a nota ou o recibo (PDF, PNG ou JPEG) de um produto. Lança o erro da API se recusar. */
-export async function uploadWarrantyInvoice(productId: string, file: File): Promise<void> {
-  const response = await fetch(`${API_BASE}/finance/warranties/products/${productId}/invoice`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) },
-    body: file,
-  });
-  if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
-}
+/** Envia a nota ou o recibo (PDF, PNG ou JPEG) de um produto. */
+export const uploadWarrantyInvoice = (productId: string, file: File) =>
+  api.upload<WarrantyProductView>(`/finance/warranties/products/${productId}/invoice`, file);
