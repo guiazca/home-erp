@@ -40,8 +40,8 @@
     "VIDEO_FAILED": "{{name}}: o vídeo não foi baixado",
     "BUDGET_LIMIT": "{{name}}: chegou a {{percent}}% do orçamento do mês",
     "SECURITY_PASSWORD": "Sua senha foi alterada.",
-    "SECURITY_AI_ACCESS": "Foi dado a uma IA acesso à sua conta.",
-    "NEW_DEVICE": "Entrou na sua conta um aparelho novo.",
+    "SECURITY_AI_ACCESS": "Uma IA recebeu acesso à sua conta.",
+    "NEW_DEVICE": "Entrou na sua conta um dispositivo novo.",
     "JOB_GAVE_UP": "Uma tarefa de fundo desistiu: {{name}}.",
     "UNKNOWN": "Há um alerta que esta versão ainda não sabe mostrar"
   }
