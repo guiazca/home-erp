@@ -11,11 +11,14 @@ export interface FailedVideoRow {
   updatedAt: Date;
 }
 
-/** The title, or the host of the address when the video has no title. Never the whole address. */
+/**
+ * The title, or the site of the address when the video has no title. Never the whole address.
+ * A job only gets its title when the download ends well, so a failed one is nearly always named by its site.
+ */
 export function videoLabel(row: Pick<FailedVideoRow, 'title' | 'sourceUrl'>): string {
   if (row.title) return row.title;
   try {
-    return new URL(row.sourceUrl).host;
+    return new URL(row.sourceUrl).hostname.replace(/^www\./, '');
   } catch {
     return '';
   }

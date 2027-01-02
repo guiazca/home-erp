@@ -20,6 +20,7 @@ describe('videoFailedDrafts', () => {
 
   it('uses the host when there is no title, and nothing when the address is unreadable', () => {
     expect(videoLabel({ title: null, sourceUrl: 'https://video.example/x' })).toBe('video.example');
+    expect(videoLabel({ title: null, sourceUrl: 'https://www.video.example/watch?v=abc' })).toBe('video.example');
     expect(videoLabel({ title: null, sourceUrl: 'não é um endereço' })).toBe('');
   });
 });
