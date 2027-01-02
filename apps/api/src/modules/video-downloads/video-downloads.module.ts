@@ -1,4 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
+import { AlertSources } from '../../platform/alerts/alert-sources';
+import { AlertsModule } from '../../platform/alerts/alerts.module';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { DownloadJobExecutor } from './application/job-executor';
@@ -10,6 +12,7 @@ import { readDownloadWorkerConfig } from './jobs/worker-config';
 import { ENABLED_PROVIDERS } from './enabled-providers';
 import { DownloadWorkerScheduler } from './jobs/download-worker.scheduler';
 import { PrismaDownloadJobRepository } from './infrastructure/prisma-job-repository';
+import { VideoAlertSource } from './alerts/video-alert-source';
 import { DOWNLOADS_ENABLED, VideoDownloadsController } from './video-downloads.controller';
 
 export { ENABLED_PROVIDERS };
@@ -17,8 +20,19 @@ export { ENABLED_PROVIDERS };
 const logger = new Logger('VideoDownloads');
 
 @Module({
+  imports: [AlertsModule],
   controllers: [VideoDownloadsController],
   providers: [
+    {
+      // Asks the central alerts for downloads that failed for good.
+      provide: VideoAlertSource,
+      inject: [PrismaService, AlertSources],
+      useFactory: (prisma: PrismaService, sources: AlertSources) => {
+        const source = new VideoAlertSource(prisma);
+        sources.register(source);
+        return source;
+      },
+    },
     {
       provide: VideoDownloadJobService,
       inject: [PrismaService],

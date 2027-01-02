@@ -35,6 +35,14 @@
     "GAME_FREE": "Grátis: {{name}}",
     "GAME_WISHLIST_FREE": "Grátis, e está na sua lista de desejos: {{name}}",
     "GAME_ENDING": "{{name}}: grátis até {{date}}",
+    "MAIL_RECONNECT": "{{name}}: é preciso voltar a ligar o Gmail",
+    "INVESTMENT_MATURITY": "{{name}}: vence a {{date}}",
+    "VIDEO_FAILED": "{{name}}: o vídeo não foi descarregado",
+    "BUDGET_LIMIT": "{{name}}: chegou a {{percent}}% do orçamento do mês",
+    "SECURITY_PASSWORD": "A sua senha foi alterada.",
+    "SECURITY_AI_ACCESS": "Foi dada a uma IA acesso à sua conta.",
+    "NEW_DEVICE": "Entrou na sua conta um aparelho novo.",
+    "JOB_GAVE_UP": "Uma tarefa de fundo desistiu: {{name}}.",
     "UNKNOWN": "Há um alerta que esta versão ainda não sabe mostrar"
   }
 }

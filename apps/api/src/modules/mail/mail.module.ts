@@ -1,4 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
+import { AlertSources } from '../../platform/alerts/alert-sources';
+import { AlertsModule } from '../../platform/alerts/alerts.module';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { GmailConnectionService } from './application/gmail-connection.service';
@@ -21,15 +23,27 @@ import { PrismaMailSyncStore } from './infrastructure/prisma-mail-sync-store';
 import { PrismaMailTrashAuditPort } from './infrastructure/prisma-mail-trash-audit';
 import { PrismaMailUnsubscribeAuditPort } from './infrastructure/prisma-mail-unsubscribe-audit';
 import { MailSyncScheduler } from './jobs/mail-sync.scheduler';
+import { MailAlertSource } from './alerts/mail-alert-source';
 import { MailAccountsController } from './mail-accounts.controller';
 import { MailBlockedSendersController } from './mail-blocked-senders.controller';
 import { GMAIL_CONNECTION_SERVICE, MailGmailController } from './mail-gmail.controller';
 import { MailMessagesController } from './mail-messages.controller';
 
 @Module({
+  imports: [AlertsModule],
   controllers: [MailAccountsController, MailMessagesController, MailGmailController, MailBlockedSendersController],
   providers: [
     MailSyncScheduler,
+    {
+      // Asks the central alerts for a Gmail account that has to be connected again.
+      provide: MailAlertSource,
+      inject: [PrismaService, AlertSources],
+      useFactory: (prisma: PrismaService, sources: AlertSources) => {
+        const source = new MailAlertSource(prisma);
+        sources.register(source);
+        return source;
+      },
+    },
     {
       // Without the Gmail settings it gives no provider, and the routes that need one answer 503.
       provide: GmailClient,
