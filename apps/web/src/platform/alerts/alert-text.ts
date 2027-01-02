@@ -19,6 +19,7 @@ export const KNOWN_KINDS = [
   'MAIL_RECONNECT',
   'INVESTMENT_MATURITY',
   'VIDEO_FAILED',
+  'BUDGET_LIMIT',
 ] as const;
 
 /** Money to pay: the amount is added to the sentence, and a card statement has a sentence of its own. */

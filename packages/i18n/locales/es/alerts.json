@@ -38,6 +38,7 @@
     "MAIL_RECONNECT": "{{name}}: hay que volver a conectar Gmail",
     "INVESTMENT_MATURITY": "{{name}}: vence el {{date}}",
     "VIDEO_FAILED": "{{name}}: el vídeo no se pudo descargar",
+    "BUDGET_LIMIT": "{{name}}: llegó al {{percent}}% del presupuesto del mes",
     "UNKNOWN": "Hay una alerta que esta versión aún no sabe mostrar"
   }
 }

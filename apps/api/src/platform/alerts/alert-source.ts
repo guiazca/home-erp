@@ -24,6 +24,7 @@ export const ALERT_KINDS = [
   'MAIL_RECONNECT',
   'INVESTMENT_MATURITY',
   'VIDEO_FAILED',
+  'BUDGET_LIMIT',
 ] as const;
 
 export type AlertKind = (typeof ALERT_KINDS)[number];
