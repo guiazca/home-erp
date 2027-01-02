@@ -11,12 +11,16 @@ const APPS = ['finance', 'mail', 'video-downloads'];
 let t: TestApp;
 let a: Session;
 let b: Session;
+/** A second member of household A, who is not the titular of the mail account. */
+let memberCookie = '';
 let householdA = '';
 let householdB = '';
 let accountId = '';
+let assetId = '';
+let jobId = '';
 let previous: Record<string, boolean | null> = {};
 
-const list = async (s: Session) =>
+const list = async (s: Pick<Session, 'cookie'>) =>
   (await t.http().get('/api/v1/alerts').set('Cookie', s.cookie).expect(200)).body.alerts as Array<{
     kind: string;
     params: Record<string, string>;
@@ -38,12 +42,34 @@ beforeAll(async () => {
     .householdId;
   householdB = (await t.prisma.householdMembership.findFirstOrThrow({ where: { userId: b.userId }, select: { householdId: true } }))
     .householdId;
+  // Joins household A by invitation, through the routes. Only the administrator invites, so A is one for a moment:
+  // the database is shared, and the administrator goes back right after.
+  const email = `alertasfase2membro.${Math.random().toString(36).slice(2, 10)}@example.test`;
+  const { adminUserId } = await t.prisma.instanceSettings.findUniqueOrThrow({ where: { id: 1 }, select: { adminUserId: true } });
+  await t.prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: a.userId } });
+  let invite: { body: { token: string } };
+  try {
+    invite = await t.http().post('/api/v1/invites').set('Cookie', a.cookie).send({ email, expiresInDays: 3, role: 'MEMBER' }).expect(201);
+  } finally {
+    await t.prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId } });
+  }
+  const joined = await t
+    .http()
+    .post('/api/v1/auth/register')
+    .send({ email, password: 'senha-fake-123', displayName: 'Pessoa Alertas Fase 2 Membro', inviteToken: invite.body.token })
+    .expect(201);
+  memberCookie = (joined.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('home_erp_session='))!.split(';')[0]!;
+  const memberOf = await t.prisma.householdMembership.findFirstOrThrow({ where: { userId: joined.body.user.id }, select: { householdId: true } });
+  expect(memberOf.householdId).toBe(householdA);
+
   const now = new Date();
   const today = todayIn('Europe/Lisbon', now);
 
+  assetId = newId();
+  jobId = newId();
   await t.prisma.investmentAsset.create({
     data: {
-      id: newId(),
+      id: assetId,
       householdId: householdA,
       assetClass: 'CDB',
       name: 'CDB sintetico',
@@ -53,7 +79,7 @@ beforeAll(async () => {
   });
   await t.prisma.downloadJob.create({
     data: {
-      id: newId(),
+      id: jobId,
       householdId: householdA,
       sourceUrl: 'https://video.example/sintetico',
       formatId: 'best',
@@ -102,10 +128,16 @@ describe('alertas de problemas (fase 2)', () => {
     expect(alerts.find((x) => x.kind === 'VIDEO_FAILED')).toMatchObject({ params: { name: 'Video sintetico' }, link: '/videos' });
   });
 
-  it('o Gmail a religar só aparece ao titular da conta', async () => {
+  it('o Gmail a religar só aparece ao titular da conta, e não a outro membro da mesma casa', async () => {
     expect(kinds(await list(a))).toContain('MAIL_RECONNECT');
-    expect(kinds(await list(b))).not.toContain('MAIL_RECONNECT');
-    expect(kinds(await list(b))).not.toContain('VIDEO_FAILED');
+    const member = kinds(await list({ cookie: memberCookie }));
+    expect(member).toEqual(expect.arrayContaining(['INVESTMENT_MATURITY', 'VIDEO_FAILED']));
+    expect(member).not.toContain('MAIL_RECONNECT');
+  });
+
+  it('a outra casa não vê nenhum destes alertas', async () => {
+    const other = kinds(await list(b));
+    for (const kind of ['MAIL_RECONNECT', 'VIDEO_FAILED', 'INVESTMENT_MATURITY']) expect(other).not.toContain(kind);
   });
 
   it('fecha o alerta de Gmail quando a ligação volta', async () => {
@@ -113,5 +145,14 @@ describe('alertas de problemas (fase 2)', () => {
     await t.app.get(AlertCollector).run(new Date(), [householdA]);
     expect(kinds(await list(a))).not.toContain('MAIL_RECONNECT');
     expect(kinds(await list(a))).toContain('VIDEO_FAILED');
+  });
+
+  it('fecha o do investimento quando é arquivado, e o do vídeo quando se tenta de novo', async () => {
+    await t.prisma.investmentAsset.update({ where: { id: assetId }, data: { status: 'ARCHIVED' } });
+    await t.prisma.downloadJob.update({ where: { id: jobId }, data: { state: 'QUEUED' } });
+    await t.app.get(AlertCollector).run(new Date(), [householdA]);
+    const after = kinds(await list(a));
+    expect(after).not.toContain('INVESTMENT_MATURITY');
+    expect(after).not.toContain('VIDEO_FAILED');
   });
 });
