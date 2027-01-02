@@ -42,7 +42,7 @@
     "SECURITY_PASSWORD": "Se cambió su contraseña.",
     "SECURITY_AI_ACCESS": "Se dio acceso a su cuenta a una IA.",
     "NEW_DEVICE": "Un dispositivo nuevo inició sesión en su cuenta.",
-    "JOB_GAVE_UP": "Una tarea de fondo se rindió: {{name}}.",
+    "JOB_GAVE_UP": "Una tarea en segundo plano dejó de intentarse: {{name}}.",
     "UNKNOWN": "Hay una alerta que esta versión aún no sabe mostrar"
   }
 }
