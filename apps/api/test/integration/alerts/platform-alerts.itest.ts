@@ -10,7 +10,8 @@ let H: Awaited<ReturnType<typeof makeHousehold>>;
 let userId = '';
 const userIds: string[] = [];
 let phoneSessionId = '';
-const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const PHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 
 const collect = () => new PlatformAlertSource(prisma).collect({ householdId: H.householdId, today: now, now });
 
@@ -40,7 +41,13 @@ beforeAll(async () => {
   });
   // The same computer after a browser update: not a new device.
   await prisma.session.create({
-    data: { id: newId(), userId, tokenHash: `h-${newId()}`, userAgent: ua.replace('140', '141'), expiresAt: new Date(now.getTime() + 86_400_000) },
+    data: {
+      id: newId(),
+      userId,
+      tokenHash: `h-${newId()}`,
+      userAgent: ua.replace('140', '141'),
+      expiresAt: new Date(now.getTime() + 86_400_000),
+    },
   });
   // A credential for an AI, issued by the command on the server: a session of its own, and an event without an actor.
   const tokenId = newId();
@@ -56,12 +63,21 @@ beforeAll(async () => {
     },
   });
   await prisma.auditEvent.create({
-    data: { id: newId(), householdId: H.householdId, actorType: 'SYSTEM', action: 'api_token.issued', entityType: 'Session', entityId: tokenId },
+    data: {
+      id: newId(),
+      householdId: H.householdId,
+      actorType: 'SYSTEM',
+      action: 'api_token.issued',
+      entityType: 'Session',
+      entityId: tokenId,
+    },
   });
   // Somebody who has just joined: the only device of the account is not a new one.
   const joinedId = newId();
   userIds.push(joinedId);
-  await prisma.user.create({ data: { id: joinedId, email: `alr-plat-${joinedId}@example.test`, passwordHash: 'x', displayName: 'Sintetico novo' } });
+  await prisma.user.create({
+    data: { id: joinedId, email: `alr-plat-${joinedId}@example.test`, passwordHash: 'x', displayName: 'Sintetico novo' },
+  });
   await prisma.householdMembership.create({ data: { id: newId(), householdId: H.householdId, userId: joinedId, role: 'MEMBER' } });
   await prisma.session.create({
     data: { id: newId(), userId: joinedId, tokenHash: `h-${newId()}`, userAgent: PHONE, expiresAt: new Date(now.getTime() + 86_400_000) },

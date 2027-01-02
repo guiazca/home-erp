@@ -56,7 +56,9 @@ export class PlatformAlertSource implements AlertSource {
         // Somebody who has left the household is told nothing here.
         return userId && member.has(userId) ? [{ id: e.id, action: e.action, userId, occurredAt: e.occurredAt }] : [];
       }),
-      agents: agents.flatMap((a) => (a.userAgent && a._min.createdAt ? [{ userId: a.userId, userAgent: a.userAgent, firstAt: a._min.createdAt }] : [])),
+      agents: agents.flatMap((a) =>
+        a.userAgent && a._min.createdAt ? [{ userId: a.userId, userAgent: a.userAgent, firstAt: a._min.createdAt }] : [],
+      ),
       live: live.flatMap((s) => (s.userAgent ? [{ userId: s.userId, userAgent: s.userAgent }] : [])),
       jobs,
       since,

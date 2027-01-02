@@ -4,8 +4,10 @@ import { platformAlertDrafts } from './platform-alert-drafts';
 const at = new Date('2027-01-09T08:00:00Z');
 const since = new Date('2027-01-03T00:00:00Z');
 const long = new Date('2026-11-01T10:00:00Z');
-const CHROME_WINDOWS = (v: number) => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Safari/537.36`;
-const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const CHROME_WINDOWS = (v: number) =>
+  `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Safari/537.36`;
+const SAFARI_IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const none = { events: [], agents: [], live: [], jobs: [], since };
 
 describe('platformAlertDrafts', () => {
@@ -30,7 +32,9 @@ describe('platformAlertDrafts', () => {
       { userId: 'u1', userAgent: SAFARI_IPHONE, firstAt: at },
     ];
     const drafts = platformAlertDrafts({ ...none, agents, live: [{ userId: 'u1', userAgent: SAFARI_IPHONE }] });
-    expect(drafts).toEqual([{ key: 'device:u1:safari-ios', kind: 'NEW_DEVICE', params: {}, link: '/perfil', occurredAt: at, userId: 'u1' }]);
+    expect(drafts).toEqual([
+      { key: 'device:u1:safari-ios', kind: 'NEW_DEVICE', params: {}, link: '/perfil', occurredAt: at, userId: 'u1' },
+    ]);
     expect(JSON.stringify(drafts)).not.toContain('Mozilla');
     // The session of the new device was ended: nothing is left to warn about.
     expect(platformAlertDrafts({ ...none, agents, live: [] })).toEqual([]);
