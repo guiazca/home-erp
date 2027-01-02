@@ -59,7 +59,10 @@ beforeAll(async () => {
     .send({ email, password: 'senha-fake-123', displayName: 'Pessoa Alertas Fase 2 Membro', inviteToken: invite.body.token })
     .expect(201);
   memberCookie = (joined.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('home_erp_session='))!.split(';')[0]!;
-  const memberOf = await t.prisma.householdMembership.findFirstOrThrow({ where: { userId: joined.body.user.id }, select: { householdId: true } });
+  const memberOf = await t.prisma.householdMembership.findFirstOrThrow({
+    where: { userId: joined.body.user.id },
+    select: { householdId: true },
+  });
   expect(memberOf.householdId).toBe(householdA);
 
   const now = new Date();
