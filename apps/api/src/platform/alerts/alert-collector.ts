@@ -4,6 +4,7 @@ import type { MaintenanceService } from '../maintenance/maintenance.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AlertSources } from './alert-sources';
 import type { AlertsService } from './alerts.service';
+import { PLATFORM_APP } from './platform-alert-source';
 
 const TICK_MS = 5 * 60_000;
 const DAY_MS = 86_400_000;
@@ -82,7 +83,8 @@ export class AlertCollector implements OnApplicationBootstrap, OnApplicationShut
   private async collectHousehold(householdId: string, timezone: string, now: Date, active: ReadonlySet<string>): Promise<void> {
     const today = todayIn(timezone, now);
     for (const source of this.sources.all()) {
-      if (!active.has(source.app)) continue;
+      // The platform's own alerts are always on; an application's are asked only while it is switched on.
+      if (source.app !== PLATFORM_APP && !active.has(source.app)) continue;
       try {
         const drafts = await source.collect({ householdId, today, now });
         await this.alerts.reconcile(source.app, householdId, drafts, now);

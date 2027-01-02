@@ -39,6 +39,10 @@
     "INVESTMENT_MATURITY": "{{name}}: matures on {{date}}",
     "VIDEO_FAILED": "{{name}}: the video could not be downloaded",
     "BUDGET_LIMIT": "{{name}}: reached {{percent}}% of this month's budget",
+    "SECURITY_PASSWORD": "Your password was changed.",
+    "SECURITY_AI_ACCESS": "An AI was given access to your account.",
+    "NEW_DEVICE": "A new device signed in to your account.",
+    "JOB_GAVE_UP": "A background task gave up: {{name}}.",
     "UNKNOWN": "There is an alert this version cannot show yet"
   }
 }

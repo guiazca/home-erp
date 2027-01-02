@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../../shared/id';
 import { planReconciliation, type StoredAlert } from './alert-plan';
 import type { AlertDraft } from './alert-source';
+import { PLATFORM_APP } from './platform-alert-source';
 
 /** How many alerts the list returns at most. `more` tells when some were left out. */
 export const ALERT_LIST_LIMIT = 200;
@@ -23,10 +24,11 @@ export interface AlertView {
 export class AlertsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The apps that are active now. An app without a row, or switched off, shows nothing. */
+  /** The apps that are active now, and the platform. An app without a row, or switched off, shows nothing. */
   private async activeApps(): Promise<string[]> {
     const rows = await this.prisma.appInstallation.findMany({ where: { active: true }, select: { key: true } });
-    return rows.map((r) => r.key);
+    // The platform's own alerts are always listed; they do not belong to an application that can be switched off.
+    return [PLATFORM_APP, ...rows.map((r) => r.key)];
   }
 
   private async scope(householdId: string, userId: string): Promise<Prisma.AlertWhereInput | null> {

@@ -39,6 +39,10 @@
     "INVESTMENT_MATURITY": "{{name}}: termin wykupu przypada {{date}}",
     "VIDEO_FAILED": "{{name}}: nie udało się pobrać wideo",
     "BUDGET_LIMIT": "{{name}}: osiągnięto {{percent}}% budżetu na ten miesiąc",
+    "SECURITY_PASSWORD": "Twoje hasło zostało zmienione.",
+    "SECURITY_AI_ACCESS": "Dostęp do twojego konta otrzymała AI.",
+    "NEW_DEVICE": "Na twoje konto zalogowało się nowe urządzenie.",
+    "JOB_GAVE_UP": "Zadanie w tle zrezygnowało: {{name}}.",
     "UNKNOWN": "Jest alert, którego ta wersja jeszcze nie potrafi pokazać"
   }
 }

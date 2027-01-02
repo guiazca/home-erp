@@ -11,7 +11,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 ### Adicionado
 
 - Central de alertas, fase 1 ([ADR-0066](docs/decisions/ADR-0066-central-de-alertas.md)): sino com os alertas por ler em todos os ecrãs, e a página `/alertas`. Contas e faturas a vencer, cobranças não registadas, contratos, garantias, itens de atenção de valor, preços e jogos grátis. As verificações das Finanças passam a correr sozinhas uma vez por dia.
-- Central de alertas, fase 2: avisos de Gmail a religar (só ao titular da conta), de investimentos a vencer em 30 e 7 dias, e de vídeos que falharam de vez, nos últimos 7 dias.
+- Central de alertas, fase 2: avisos de Gmail a religar (só ao titular da conta), de investimentos a vencer em 30 e 7 dias, de orçamento a 80% e a 100%, de vídeos que falharam de vez, de senha trocada ou acesso dado a uma IA, de entrada num aparelho novo e de tarefas de fundo que desistiram, nos últimos 7 dias.
 
 ## [2.2.0] — 2027-01-01
 
