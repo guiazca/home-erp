@@ -9,11 +9,24 @@ import { resolveHost } from './infrastructure/dns-resolver';
 import { fetchTransport } from './extraction';
 import { StoreThrottle } from './jobs/store-throttle';
 import { PriceCheckScheduler } from './jobs/price-check-scheduler';
+import { AlertSources } from '../../platform/alerts/alert-sources';
+import { AlertsModule } from '../../platform/alerts/alerts.module';
+import { PriceAlertSource } from './alerts/price-alert-source';
 
 @Module({
+  imports: [AlertsModule],
   controllers: [PriceTrackingController],
   providers: [
     PriceCheckScheduler,
+    {
+      provide: PriceAlertSource,
+      inject: [PrismaService, AlertSources],
+      useFactory: (prisma: PrismaService, sources: AlertSources) => {
+        const source = new PriceAlertSource(prisma);
+        sources.register(source);
+        return source;
+      },
+    },
     {
       provide: PriceTrackingService,
       inject: [PrismaService],

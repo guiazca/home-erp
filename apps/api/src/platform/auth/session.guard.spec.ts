@@ -171,8 +171,11 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
     // picture, as they already manage their own preferences (ProfileController.update).
     // AuthController.revokeSession (D-10): a read-only user ends only their own browser
     // session, as they already end their own with logout; no household data is involved.
+    // AlertsController.markRead: a read-only user marks as read only their own alerts, which
+    // are the same ones they see (alerts spec, fase 1). It never changes the alert itself.
     expect(allowed.sort()).toEqual([
       'AccessController.change',
+      'AlertsController.markRead',
       'AuthController.logout',
       'AuthController.revokeSession',
       'ProfileController.clearAvatar',

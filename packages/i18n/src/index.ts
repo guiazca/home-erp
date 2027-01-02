@@ -74,6 +74,7 @@ import consumption from '../locales/pt-PT/consumption.json';
 import forms from '../locales/pt-PT/forms.json';
 import priceTracking from '../locales/pt-PT/price-tracking.json';
 import familyTasks from '../locales/pt-PT/family-tasks.json';
+import alerts from '../locales/pt-PT/alerts.json';
 import gameDeals from '../locales/pt-PT/game-deals.json';
 import mail from '../locales/pt-PT/mail.json';
 import apps from '../locales/pt-PT/apps.json';
@@ -120,6 +121,7 @@ export const resources = {
     forms,
     priceTracking,
     familyTasks,
+    alerts,
     gameDeals,
     mail,
     apps,

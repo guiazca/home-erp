@@ -1,0 +1,40 @@
+{
+  "title": "Alertas",
+  "intro": "O que precisa da sua atenção, de todos os módulos, em um só lugar.",
+  "bell": {
+    "label": "Alertas",
+    "count": "{{total}} não lidos",
+    "many": "Mais de 99 não lidos",
+    "unknown": "Não foi possível saber os alertas"
+  },
+  "list": {
+    "unread": "Não lido",
+    "read": "Lido",
+    "open": "Abrir",
+    "markRead": "Marcar como lido",
+    "markAllRead": "Marcar todos como lidos",
+    "empty": "No momento, não há alertas.",
+    "loading": "Carregando os alertas…",
+    "error": "Não foi possível carregar os alertas.",
+    "markError": "Não foi possível marcar como lido. Tente novamente.",
+    "more": "Há mais alertas do que os que aparecem aqui."
+  },
+  "kinds": {
+    "BILL_DUE": "{{name}}: vence em {{date}}",
+    "BILL_DUE_CARD": "Fatura do cartão {{card}}: vence em {{date}}",
+    "PAYMENT_NOT_RECORDED": "{{name}}: venceu em {{date}} e ainda sem pagamento registrado",
+    "PAYMENT_NOT_RECORDED_CARD": "Fatura do cartão {{card}}: venceu em {{date}} e ainda sem pagamento registrado",
+    "CONTRACT_NOTICE": "{{name}}: último dia para avisar o cancelamento: {{date}}",
+    "CONTRACT_END": "{{name}}: o contrato termina em {{date}}",
+    "CONTRACT_LOCKIN_END": "{{name}}: a fidelização termina em {{date}}",
+    "CONTRACT_PROMO_END": "{{name}}: a promoção termina em {{date}}",
+    "WARRANTY_END": "{{name}}: a garantia termina em {{date}}",
+    "REVIEW_ITEM": "{{title}}",
+    "PRICE_TARGET": "{{name}}: atingiu o preço-alvo, {{amount}}",
+    "PRICE_DROP": "{{name}}: caiu para {{amount}}",
+    "GAME_FREE": "Grátis: {{name}}",
+    "GAME_WISHLIST_FREE": "Grátis, e está na sua lista de desejos: {{name}}",
+    "GAME_ENDING": "{{name}}: grátis até {{date}}",
+    "UNKNOWN": "Há um alerta que esta versão ainda não sabe mostrar"
+  }
+}

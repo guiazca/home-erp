@@ -1,0 +1,40 @@
+{
+  "title": "Alerty",
+  "intro": "To, co wymaga Twojej uwagi, ze wszystkich modułów, w jednym miejscu.",
+  "bell": {
+    "label": "Alerty",
+    "count": "Nieprzeczytane: {{total}}",
+    "many": "Ponad 99 nieprzeczytanych",
+    "unknown": "Nie udało się sprawdzić alertów"
+  },
+  "list": {
+    "unread": "Nieprzeczytane",
+    "read": "Przeczytane",
+    "open": "Otwórz",
+    "markRead": "Oznacz jako przeczytane",
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "empty": "Na razie nie ma alertów.",
+    "loading": "Ładowanie alertów…",
+    "error": "Nie udało się załadować alertów.",
+    "markError": "Nie udało się oznaczyć jako przeczytane. Spróbuj ponownie.",
+    "more": "Jest więcej alertów, niż tu widać."
+  },
+  "kinds": {
+    "BILL_DUE": "{{name}}: termin płatności {{date}}",
+    "BILL_DUE_CARD": "Wyciąg z karty {{card}}: termin płatności {{date}}",
+    "PAYMENT_NOT_RECORDED": "{{name}}: termin minął {{date}}, a płatność nie jest jeszcze zapisana",
+    "PAYMENT_NOT_RECORDED_CARD": "Wyciąg z karty {{card}}: termin minął {{date}}, a płatność nie jest jeszcze zapisana",
+    "CONTRACT_NOTICE": "{{name}}: ostatni dzień na wypowiedzenie umowy: {{date}}",
+    "CONTRACT_END": "{{name}}: umowa kończy się {{date}}",
+    "CONTRACT_LOCKIN_END": "{{name}}: okres zobowiązania kończy się {{date}}",
+    "CONTRACT_PROMO_END": "{{name}}: promocja kończy się {{date}}",
+    "WARRANTY_END": "{{name}}: gwarancja kończy się {{date}}",
+    "REVIEW_ITEM": "{{title}}",
+    "PRICE_TARGET": "{{name}}: osiągnięto cenę docelową, {{amount}}",
+    "PRICE_DROP": "{{name}}: cena spadła do {{amount}}",
+    "GAME_FREE": "Za darmo: {{name}}",
+    "GAME_WISHLIST_FREE": "Za darmo, a jest na Twojej liście życzeń: {{name}}",
+    "GAME_ENDING": "{{name}}: za darmo do {{date}}",
+    "UNKNOWN": "Jest alert, którego ta wersja jeszcze nie potrafi pokazać"
+  }
+}

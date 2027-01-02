@@ -10,13 +10,26 @@ import { createPrismaFreeOfferStore } from './suppliers/free-offer-catalog.prism
 import { createSteamRefresher, STEAM_SUPPLIER } from './suppliers/steam/steam-refresh';
 import { createPrismaSupplierCheckStore } from './suppliers/supplier-check.prisma-store';
 import { Wishlist } from './wishlist/wishlist';
+import { AlertSources } from '../../platform/alerts/alert-sources';
+import { AlertsModule } from '../../platform/alerts/alerts.module';
+import { GameAlertSource } from './alerts/game-alert-source';
 
 /** One scheduler per store, so one store that fails does not hold back the others. */
 export const STEAM_REFRESH_SCHEDULER = Symbol('STEAM_REFRESH_SCHEDULER');
 
 @Module({
+  imports: [AlertsModule],
   controllers: [GameDealsController],
   providers: [
+    {
+      provide: GameAlertSource,
+      inject: [PrismaService, ManualClaims, AlertSources],
+      useFactory: (prisma: PrismaService, claims: ManualClaims, sources: AlertSources) => {
+        const source = new GameAlertSource(prisma, claims);
+        sources.register(source);
+        return source;
+      },
+    },
     { provide: Wishlist, inject: [PrismaService], useFactory: (prisma: PrismaService) => new Wishlist(prisma) },
     { provide: ManualClaims, inject: [PrismaService], useFactory: (prisma: PrismaService) => new ManualClaims(prisma) },
     { provide: FREE_OFFER_STORE, inject: [PrismaService], useFactory: (prisma: PrismaService) => createPrismaFreeOfferStore(prisma) },

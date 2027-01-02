@@ -126,6 +126,7 @@ export const queryKeys = {
   },
 
   // Other applications
+  alerts: { all: ['alerts'], list: ['alerts', 'list'] as const },
   familyTasks: { all: ['family-tasks'], list: (allDone: boolean) => ['family-tasks', 'list', allDone] as const },
   gameDeals: { all: ['game-deals'], freeOffers: () => ['game-deals', 'free-offers'] as const },
   mail: {
