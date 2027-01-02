@@ -16,6 +16,9 @@ export const KNOWN_KINDS = [
   'GAME_FREE',
   'GAME_WISHLIST_FREE',
   'GAME_ENDING',
+  'MAIL_RECONNECT',
+  'INVESTMENT_MATURITY',
+  'VIDEO_FAILED',
 ] as const;
 
 /** Money to pay: the amount is added to the sentence, and a card statement has a sentence of its own. */

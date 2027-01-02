@@ -35,6 +35,9 @@
     "GAME_FREE": "Free: {{name}}",
     "GAME_WISHLIST_FREE": "Free, and on your wishlist: {{name}}",
     "GAME_ENDING": "{{name}}: free until {{date}}",
+    "MAIL_RECONNECT": "{{name}}: Gmail needs to be connected again",
+    "INVESTMENT_MATURITY": "{{name}}: matures on {{date}}",
+    "VIDEO_FAILED": "{{name}}: the video could not be downloaded",
     "UNKNOWN": "There is an alert this version cannot show yet"
   }
 }

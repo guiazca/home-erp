@@ -35,6 +35,9 @@
     "GAME_FREE": "Grátis: {{name}}",
     "GAME_WISHLIST_FREE": "Grátis, e está na sua lista de desejos: {{name}}",
     "GAME_ENDING": "{{name}}: grátis até {{date}}",
+    "MAIL_RECONNECT": "{{name}}: é preciso conectar o Gmail de novo",
+    "INVESTMENT_MATURITY": "{{name}}: vence em {{date}}",
+    "VIDEO_FAILED": "{{name}}: o vídeo não foi baixado",
     "UNKNOWN": "Há um alerta que esta versão ainda não sabe mostrar"
   }
 }

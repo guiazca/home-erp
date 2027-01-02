@@ -15,5 +15,5 @@ Um alerta é um facto que é verdade agora. Ver [ADR-0066](../../../../../docs/d
   Uma fonte que falha não fecha os seus alertas. Limpa alertas fechados há mais de 90 dias. A limpeza também não corre em manutenção.
 - `alerts.controller.ts`: `GET /alerts` e `POST /alerts/read`. Sem acesso para credenciais de IA.
 
-Fontes existentes: `modules/finance/alerts`, `modules/price-tracking/alerts`, `modules/game-deals/alerts`.
+Fontes existentes: `modules/finance/alerts` (inclui investimentos a vencer), `modules/price-tracking/alerts`, `modules/game-deals/alerts`, `modules/mail/alerts` (Gmail a religar, só ao titular) e `modules/video-downloads/alerts` (vídeos falhados).
 Uma chave nova é única no agregado: as fontes prefixam-nas pelo tipo.
