@@ -26,7 +26,7 @@ function event(over: Partial<CalendarEvent>): CalendarEvent {
 }
 
 const run = (events: CalendarEvent[], reviews: Array<{ id: string; title: string }> = []) =>
-  financeAlertDrafts({ events, contractNames: new Map([['c1', 'Fibra']]), reviews, today: TODAY });
+  financeAlertDrafts({ events, contractNames: new Map([['c1', 'Fibra']]), cardNames: new Map([['s1', 'Visa']]), reviews, today: TODAY });
 
 const kinds = (events: CalendarEvent[]) => run(events).map((d) => d.kind);
 
@@ -59,6 +59,28 @@ describe('bills: warned three days before and on the day', () => {
   it('the amount still due travels with the alert, with its currency', () => {
     const [draft] = run([event({ outstanding: '12.50' })]);
     expect(draft?.params).toEqual({ name: 'Luz', date: on(0), amount: '12.50', currency: 'EUR' });
+  });
+});
+
+describe('card statements: the card, never the sentence of the calendar', () => {
+  const statement = (over: Partial<CalendarEvent> = {}) =>
+    event({ id: 'statement:s1', source: 'CARD_STATEMENT', title: 'Fatura do cartão Visa', link: '/cartoes', ...over });
+
+  it('a statement that is due carries the card name, so each person reads it in their language', () => {
+    expect(run([statement({ date: on(2) })])[0]).toMatchObject({
+      kind: 'BILL_DUE',
+      params: { card: 'Visa', date: on(2), amount: '40.00', currency: 'EUR' },
+    });
+    expect(run([statement({ date: on(2) })])[0]?.params).not.toHaveProperty('name');
+  });
+
+  it('a late statement carries the card name too', () => {
+    const [draft] = run([statement({ status: 'OVERDUE', date: on(-10) })]);
+    expect(draft).toMatchObject({ kind: 'PAYMENT_NOT_RECORDED', params: { card: 'Visa', date: on(-10) } });
+  });
+
+  it('a statement whose card cannot be read is left out', () => {
+    expect(kinds([statement({ id: 'statement:other' })])).toEqual([]);
   });
 });
 

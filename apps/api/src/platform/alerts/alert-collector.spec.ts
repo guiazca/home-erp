@@ -14,7 +14,9 @@ interface Options {
 function harness(sources: AlertSource[], options: Options = {}) {
   const reconcile = vi.fn((_app: string, _household: string, _drafts: AlertDraft[], _now: Date) => Promise.resolve());
   const purgeClosedBefore = vi.fn(() => Promise.resolve(0));
-  const householdFindMany = vi.fn(() => Promise.resolve(options.households ?? [{ id: 'h-1', timezone: 'Europe/Lisbon' }]));
+  const householdFindMany = vi.fn((_args?: { where?: unknown }) =>
+    Promise.resolve(options.households ?? [{ id: 'h-1', timezone: 'Europe/Lisbon' }]),
+  );
   const activeFindMany = vi.fn(() => Promise.resolve((options.active ?? ['finance']).map((key) => ({ key }))));
   const current = vi.fn(() => (options.maintenance ? { since: 'x', phase: 'restore' } : null));
   const done = vi.fn();
@@ -26,7 +28,7 @@ function harness(sources: AlertSource[], options: Options = {}) {
     { reconcile, purgeClosedBefore },
     { current, beginWork },
   );
-  return { collector, reconcile, purgeClosedBefore, current, beginWork, done };
+  return { collector, reconcile, purgeClosedBefore, current, beginWork, done, householdFindMany, activeFindMany };
 }
 
 function source(app: string, outcome: AlertDraft[] | Error) {
@@ -81,8 +83,9 @@ describe('AlertCollector', () => {
       ],
     });
     await collector.run(NOW);
-    expect(beginWork).toHaveBeenCalledTimes(2);
-    expect(done).toHaveBeenCalledTimes(2);
+    // Two households, and the purge at the end: each is one unit of work.
+    expect(beginWork).toHaveBeenCalledTimes(3);
+    expect(done).toHaveBeenCalledTimes(3);
   });
 
   it('keeps each household apart: each is asked on its own', async () => {
@@ -97,6 +100,20 @@ describe('AlertCollector', () => {
     const asked = finance.collect.mock.calls.map((call) => call[0].householdId);
     expect(asked).toEqual(['h-1', 'h-2']);
     expect(reconcile.mock.calls.map((call) => call[1])).toEqual(['h-1', 'h-2']);
+  });
+
+  it('reads the active applications once for the whole pass, and can be narrowed to some households', async () => {
+    const { collector, householdFindMany, activeFindMany } = harness([source('finance', [])], {
+      households: [
+        { id: 'h-1', timezone: 'Europe/Lisbon' },
+        { id: 'h-2', timezone: 'Europe/Lisbon' },
+      ],
+    });
+    await collector.run(NOW);
+    expect(activeFindMany).toHaveBeenCalledTimes(1);
+    expect(householdFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: undefined }));
+    await collector.run(NOW, ['h-2']);
+    expect(householdFindMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { id: { in: ['h-2'] } } }));
   });
 
   it('does not overlap: a second run while the first is going does nothing', async () => {
@@ -115,6 +132,21 @@ describe('AlertCollector', () => {
     expect(slow.collect).toHaveBeenCalledTimes(1);
     release();
     await first;
+  });
+
+  it('does not purge during maintenance, even with no household to ask', async () => {
+    const { collector, purgeClosedBefore, beginWork } = harness([], { maintenance: true, households: [] });
+    await collector.run(NOW);
+    expect(purgeClosedBefore).not.toHaveBeenCalled();
+    expect(beginWork).not.toHaveBeenCalled();
+  });
+
+  it('counts the purge as work, and releases the count when it fails', async () => {
+    const { collector, purgeClosedBefore, beginWork, done } = harness([], { households: [] });
+    purgeClosedBefore.mockRejectedValueOnce(new Error('database down'));
+    await collector.run(NOW);
+    expect(beginWork).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 
   it('forgets closed alerts older than 90 days', async () => {

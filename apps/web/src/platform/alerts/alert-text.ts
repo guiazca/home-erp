@@ -18,6 +18,9 @@ export const KNOWN_KINDS = [
   'GAME_ENDING',
 ] as const;
 
+/** Money to pay: the amount is added to the sentence, and a card statement has a sentence of its own. */
+const MONEY_DUE_KINDS = ['BILL_DUE', 'PAYMENT_NOT_RECORDED'] as const;
+
 /** Translates `kinds.<KIND>` from the `alerts` catalogue with the values of the alert. */
 export type AlertTranslate = (key: string, options: Record<string, string>) => string;
 
@@ -25,10 +28,16 @@ export type AlertTranslate = (key: string, options: Record<string, string>) => s
 export function alertText(t: AlertTranslate, alert: AlertView): string {
   const kind = (KNOWN_KINDS as readonly string[]).includes(alert.kind) ? alert.kind : 'UNKNOWN';
   const p = alert.params;
-  return t(`kinds.${kind}`, {
+  const amount = p.amount && p.currency ? formatMoney(p.amount, p.currency) : '';
+  // A card statement sends the card's name instead of a name of its own, and has its own sentence.
+  const ofCard = (MONEY_DUE_KINDS as readonly string[]).includes(kind) && p.card !== undefined;
+  const sentence = t(ofCard ? `kinds.${kind}_CARD` : `kinds.${kind}`, {
     name: p.name ?? '',
+    card: p.card ?? '',
     title: p.title ?? '',
     date: p.date ? formatDate(p.date) : '',
-    amount: p.amount && p.currency ? formatMoney(p.amount, p.currency) : '',
+    amount,
   });
+  // What is to pay, when the figure is known. The price kinds already say it in their sentence.
+  return (MONEY_DUE_KINDS as readonly string[]).includes(kind) && amount ? `${sentence} (${amount})` : sentence;
 }

@@ -57,4 +57,22 @@ describe('alert sentences', () => {
     const text = alertText(translatorFor('pt-PT'), alert({ kind: 'REVIEW_ITEM', params: { title: 'Cobrança acima do contrato' } }));
     expect(text).toBe('Cobrança acima do contrato');
   });
+
+  it.each(LOCALES)('a card statement names the card in %s, and money to pay shows how much', (locale) => {
+    const t = translatorFor(locale);
+    for (const kind of ['BILL_DUE', 'PAYMENT_NOT_RECORDED']) {
+      const text = alertText(t, alert({ kind, params: { card: 'Visa sintético', date: '2027-01-20', amount: '40.00', currency: 'EUR' } }));
+      expect(text, `${locale} ${kind}`).toContain('Visa sintético');
+      expect(text, `${locale} ${kind}`).toMatch(/40/);
+      expect(text, `${locale} ${kind} is not the sentence of a named bill`).not.toBe(
+        alertText(t, alert({ kind, params: { name: 'Visa sintético', date: '2027-01-20', amount: '40.00', currency: 'EUR' } })),
+      );
+    }
+  });
+
+  it('a bill without a known amount has no empty brackets', () => {
+    const text = alertText(translatorFor('pt-PT'), alert({ kind: 'BILL_DUE', params: { name: 'Luz', date: '2027-01-20' } }));
+    expect(text).toMatch(/^Luz: vence a /);
+    expect(text).not.toMatch(/[()]/);
+  });
 });

@@ -17,7 +17,7 @@ export class FinanceAlertSource implements AlertSource {
   readonly app = 'finance';
 
   constructor(
-    private readonly prisma: Pick<PrismaService, 'contract' | 'reviewItem' | 'posting' | 'financialAccount'>,
+    private readonly prisma: Pick<PrismaService, 'contract' | 'reviewItem' | 'posting' | 'financialAccount' | 'cardStatement'>,
     private readonly calendar: Pick<CalendarService, 'events'>,
   ) {}
 
@@ -30,8 +30,16 @@ export class FinanceAlertSource implements AlertSource {
       this.prisma.contract.findMany({ where: { householdId, isActive: true }, select: { id: true, name: true } }),
       this.openReviews(householdId, today, now),
     ]);
+    const statementIds = events.filter((e) => e.source === 'CARD_STATEMENT').map((e) => e.id.slice(e.id.indexOf(':') + 1));
+    const statements = statementIds.length
+      ? await this.prisma.cardStatement.findMany({
+          where: { id: { in: statementIds }, card: { householdId } },
+          select: { id: true, card: { select: { name: true } } },
+        })
+      : [];
     return financeAlertDrafts({
       events,
+      cardNames: new Map(statements.map((s) => [s.id, s.card.name])),
       contractNames: new Map(contracts.map((c) => [c.id, c.name])),
       reviews,
       today,

@@ -177,4 +177,34 @@ describe('benefit balance validity (issue #287)', () => {
     expect((await inbox.runChecks(H.householdId)).benefitValidity).toBe(0);
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId, kind: 'BENEFIT_VALIDITY' } })).toBe(1);
   });
+
+  it('the daily check does not raise again what the person dismissed, while the button still does', async () => {
+    const H = await makeHousehold(prisma, 'VAL-12');
+    const c = await card(H.householdId);
+    await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(3)) });
+    const items = () => prisma.reviewItem.findMany({ where: { householdId: H.householdId, kind: 'BENEFIT_VALIDITY' } });
+
+    expect(await inbox.runScheduledChecks(H.householdId)).toMatchObject({ benefitValidity: 1, failed: [] });
+    expect(await inbox.runScheduledChecks(H.householdId)).toMatchObject({ benefitValidity: 0, failed: [] });
+
+    const [item] = await items();
+    await prisma.reviewItem.update({ where: { id: item!.id }, data: { status: 'DISMISSED' } });
+    // Every day, on its own: silent. Without this the dismissed item would come back each morning.
+    expect(await inbox.runScheduledChecks(H.householdId)).toMatchObject({ benefitValidity: 0, failed: [] });
+    expect(await items()).toHaveLength(1);
+    // «Verificar agora» keeps what it did before: the person asked, so it is raised again.
+    expect((await inbox.runChecks(H.householdId)).benefitValidity).toBe(1);
+    expect(await items()).toHaveLength(2);
+  });
+
+  it('the daily check leaves the uncategorised list alone, and one check that fails does not stop the others', async () => {
+    const H = await makeHousehold(prisma, 'VAL-13');
+    const c = await card(H.householdId);
+    await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(3)) });
+    const broken = new RecurringService(prisma);
+    broken.detectMissingCharges = () => Promise.reject(new Error('synthetic failure'));
+    const result = await new InboxService(prisma, broken, undefined, benefits).runScheduledChecks(H.householdId);
+    expect(result).toMatchObject({ missingCharges: 0, benefitValidity: 1, failed: ['missing-charges'] });
+    expect(result).not.toHaveProperty('uncategorized');
+  });
 });

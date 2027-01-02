@@ -21,7 +21,9 @@
   },
   "kinds": {
     "BILL_DUE": "{{name}}: termin płatności {{date}}",
+    "BILL_DUE_CARD": "Wyciąg z karty {{card}}: termin płatności {{date}}",
     "PAYMENT_NOT_RECORDED": "{{name}}: termin minął {{date}}, a płatność nie jest jeszcze zapisana",
+    "PAYMENT_NOT_RECORDED_CARD": "Wyciąg z karty {{card}}: termin minął {{date}}, a płatność nie jest jeszcze zapisana",
     "CONTRACT_NOTICE": "{{name}}: ostatni dzień na wypowiedzenie umowy: {{date}}",
     "CONTRACT_END": "{{name}}: umowa kończy się {{date}}",
     "CONTRACT_LOCKIN_END": "{{name}}: okres zobowiązania kończy się {{date}}",

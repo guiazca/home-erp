@@ -21,7 +21,9 @@
   },
   "kinds": {
     "BILL_DUE": "{{name}}: due on {{date}}",
+    "BILL_DUE_CARD": "{{card}} card statement: due on {{date}}",
     "PAYMENT_NOT_RECORDED": "{{name}}: was due on {{date}} and no payment is recorded yet",
+    "PAYMENT_NOT_RECORDED_CARD": "{{card}} card statement: was due on {{date}} and no payment is recorded yet",
     "CONTRACT_NOTICE": "{{name}}: last day to give notice of cancellation: {{date}}",
     "CONTRACT_END": "{{name}}: the contract ends on {{date}}",
     "CONTRACT_LOCKIN_END": "{{name}}: the lock-in ends on {{date}}",

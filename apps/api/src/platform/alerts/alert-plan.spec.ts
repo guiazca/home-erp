@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AlertDraft } from './alert-source';
-import { planReconciliation, type StoredAlert } from './alert-plan';
+import { InvalidAlertDraftError, planReconciliation, type StoredAlert } from './alert-plan';
 
 const NOW = new Date('2027-01-10T08:00:00Z');
 const OLD = new Date('2027-01-01T08:00:00Z');
@@ -104,5 +104,15 @@ describe('planReconciliation', () => {
   it('closes a stored personal alert when its person is no longer given', () => {
     const plan = planReconciliation([stored({ userId: 'u-1' })], [draft({ userId: 'u-2' })], NOW);
     expect(plan.update).toEqual([expect.objectContaining({ id: 'a1', userId: 'u-2', reopened: false })]);
+  });
+
+  it.each([
+    ['a kind outside the closed list', { kind: 'NOT_A_KIND' as never }],
+    ['a link that is not an internal route', { link: 'https://example.com/x' }],
+    ['a link that leaves the site', { link: '//example.com/x' }],
+    ['a key longer than the column', { key: 'k'.repeat(301) }],
+    ['an empty key', { key: '' }],
+  ])('refuses the whole collection for %s, so nothing is closed on a broken source', (_what, over) => {
+    expect(() => planReconciliation([stored({ key: 'other' })], [draft(), draft(over)], NOW)).toThrow(InvalidAlertDraftError);
   });
 });

@@ -37,22 +37,41 @@ export class AlertCollector implements OnApplicationBootstrap, OnApplicationShut
     clearInterval(this.timer);
   }
 
-  async run(now = new Date()): Promise<void> {
+  /**
+   * One pass over the households. `only` narrows it to some of them: the integration tests share one
+   * database with hundreds of households, and each asks only for its own.
+   */
+  async run(now = new Date(), only?: readonly string[]): Promise<void> {
     if (this.running) return;
     this.running = true;
     try {
-      const households = await this.prisma.household.findMany({ select: { id: true, timezone: true } });
+      if (this.maintenance.current()) return;
+      const households = await this.prisma.household.findMany({
+        where: only ? { id: { in: [...only] } } : undefined,
+        select: { id: true, timezone: true },
+      });
+      // The applications are switched on for the whole installation, so one read serves every household.
+      const active = new Set(
+        (await this.prisma.appInstallation.findMany({ where: { active: true }, select: { key: true } })).map((r) => r.key),
+      );
       for (const household of households) {
         // The check and the count of work have no await between them (MaintenanceService).
         if (this.maintenance.current()) return;
         const done = this.maintenance.beginWork();
         try {
-          await this.collectHousehold(household.id, household.timezone, now);
+          await this.collectHousehold(household.id, household.timezone, now, active);
         } finally {
           done();
         }
       }
-      await this.alerts.purgeClosedBefore(new Date(now.getTime() - KEEP_CLOSED_MS));
+      // The purge deletes rows, so it is work like the rest: never during maintenance, and a restore waits for it.
+      if (this.maintenance.current()) return;
+      const done = this.maintenance.beginWork();
+      try {
+        await this.alerts.purgeClosedBefore(new Date(now.getTime() - KEEP_CLOSED_MS));
+      } finally {
+        done();
+      }
     } catch (error) {
       this.logger.error(JSON.stringify({ msg: 'alerts_collection_failed', error: (error as Error).name }));
     } finally {
@@ -60,11 +79,8 @@ export class AlertCollector implements OnApplicationBootstrap, OnApplicationShut
     }
   }
 
-  private async collectHousehold(householdId: string, timezone: string, now: Date): Promise<void> {
+  private async collectHousehold(householdId: string, timezone: string, now: Date, active: ReadonlySet<string>): Promise<void> {
     const today = todayIn(timezone, now);
-    const active = new Set(
-      (await this.prisma.appInstallation.findMany({ where: { active: true }, select: { key: true } })).map((r) => r.key),
-    );
     for (const source of this.sources.all()) {
       if (!active.has(source.app)) continue;
       try {
